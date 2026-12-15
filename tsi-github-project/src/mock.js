@@ -1,0 +1,11 @@
+// ===== MOCK DATA ONLY =====  Replace these with Supabase calls (your existing project) in a future integration step.
+const N=['Amina Nakato','Brian Kato','Cynthia Auma','David Ssemakula','Esther Namuli','Felix Okello','Grace Atim','Hassan Mugisha','Irene Nabirye','Joel Opio','Kevin Byaruhanga','Linda Achan','Moses Lubega','Naomi Kyomuhendo','Patrick Ouma','Ruth Tendo','Samuel Wasswa','Tina Akello','Victor Mukasa','Winnie Nandutu','Yusuf Kiggundu','Zainab Nalwoga'];
+export const TYPES=['Dancer','Musical Artist','Model'];
+const SK={Dancer:['Afro-contemporary','Hip-hop','Traditional'],'Musical Artist':['Afrobeat','Gospel','R&B'],Model:['Runway','Commercial','Editorial']};
+const ST=['Approved','Pending','Approved','Rejected','Approved','Pending'];
+export const talents=N.map((name,i)=>{const type=TYPES[i%3];return{id:'TSI-'+(1001+i),name,type,skill:SK[type][i%3],age:18+(i*3)%14,city:['Kampala','Entebbe','Jinja','Mbarara'][i%4],phone:'+256 77'+(1000000+i*137113),email:name.split(' ')[0].toLowerCase()+'@example.com',status:ST[i%6],score:58+(i*7)%41,joined:'2026-'+String(1+i%11).padStart(2,'0')+'-'+String(3+i%20).padStart(2,'0'),experience:1+i%9}});
+export const staff=[['Dr. Sarah Namatovu','Super Admin','Active'],['Peter Ssali','Admin','Active'],['Mercy Adong','Admin','Active'],['Isaac Mwesigwa','Staff','Active'],['Diana Nankya','Staff','Invited'],['Collins Opolot','Staff','Suspended']].map((s,i)=>({id:'STF-'+(201+i),name:s[0],role:s[1],status:s[2],email:s[0].split(' ').pop().toLowerCase()+'@tsi.example',last:i+1+'h ago'}));
+const ACT=['Approved talent','Rejected talent','Registered talent','Recorded assessment','Updated settings','Invited staff','Exported report','Signed in'];
+export const logs=Array.from({length:30},(_,i)=>({id:i,user:staff[i%4].name,action:ACT[i%8],target:talents[(i*5)%22].id,time:`2026-12-${String(15-(i>>2)).padStart(2,'0')} ${String(8+i%10).padStart(2,'0')}:${String(i*7%60).padStart(2,'0')}`}));
+export const assessments=talents.filter(t=>t.status==='Approved').map((t,i)=>({id:'ASM-'+(500+i),talent:t.name,type:t.type,assessor:staff[1+i%3].name,date:'2026-11-'+String(2+i*2%27).padStart(2,'0'),score:t.score,result:t.score>=75?'Passed':t.score>=65?'Review':'Failed'}));
+export const monthly=['Jul','Aug','Sep','Oct','Nov','Dec'].map((l,i)=>({l,v:[18,26,31,29,42,47][i]}));
