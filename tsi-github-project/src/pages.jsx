@@ -526,6 +526,8 @@ export function Approvals({talents,setStatus,role,history=[]}) {
     try {
       const ok=await setStatus(decision.id,decision.status,notes);
       if(ok){setDecision(null);setNotes('');}
+    } catch (error) {
+      alert('Decision could not be saved: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
     } finally {
       setSaving(false);
     }
@@ -583,6 +585,8 @@ export function Assessments({talents,assessments=[],onAdd,toast}) {
     try {
       const ok=await onAdd({talentId:f.talent,type:f.type,score,notes:f.notes});
       if(ok){setOpen(false);setF({talent:'',type:'General',score:'',notes:''});}
+    } catch (error) {
+      toast('Assessment could not be saved: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
     } finally {
       setSaving(false);
     }
@@ -623,19 +627,31 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
     try {
       const ok=await onInvite(form);
       if(ok){setOpen(false);setForm({fullName:'',email:'',role:'Staff'});}
+    } catch (error) {
+      alert('Staff invitation failed: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
     } finally {
       setSaving(false);
     }
   };
   const changeRole=async (id,nextRole)=>{
     setSavingRole(id);
-    await onRoleChange(id,nextRole);
-    setSavingRole('');
+    try {
+      await onRoleChange(id,nextRole);
+    } catch (error) {
+      alert('Role update failed: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
+    } finally {
+      setSavingRole('');
+    }
   };
   const changeStatus=async profile=>{
     setSavingStatus(profile.id);
-    await onStatusChange(profile.id,!profile.is_active);
-    setSavingStatus('');
+    try {
+      await onStatusChange(profile.id,!profile.is_active);
+    } catch (error) {
+      alert('Staff access update failed: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
+    } finally {
+      setSavingStatus('');
+    }
   };
   return <>
     <div className="grid4"><Stat icon="Users" label="Staff accounts" value={staffRows.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={role}/></div>
@@ -698,7 +714,16 @@ export function Settings({settings,onSave,role}) {
   const [saving,setSaving]=useState(false);
   useEffect(()=>{if(settings)setForm({organization_name:settings.organization_name||'TSI',contact_email:settings.contact_email||'',time_zone:settings.time_zone||'Africa/Kampala'});},[settings]);
   const editable=role==='Super Admin';
-  const save=async e=>{e.preventDefault();setSaving(true);const ok=await onSave(form);setSaving(false);};
+  const save=async e=>{
+    e.preventDefault();setSaving(true);
+    try {
+      await onSave(form);
+    } catch (error) {
+      alert('Organisation settings could not be saved: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
+    } finally {
+      setSaving(false);
+    }
+  };
   return <div className="grid2">
     <Card title="Organisation profile"><form className="stack" onSubmit={save}>
       <Field label="Organisation name"><input required disabled={!editable} value={form.organization_name} onChange={e=>setForm({...form,organization_name:e.target.value})}/></Field>
