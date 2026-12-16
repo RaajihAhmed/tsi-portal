@@ -8,7 +8,7 @@ TSI Portal brings talent registration, portfolio records, review workflows and o
 
 - **Talent CRM:** structured profiles, categories, specialties, contact details, guardian and emergency contacts, identification references and portfolio links.
 - **Private media:** talent photographs stored in a private Supabase Storage bucket and delivered through expiring signed URLs.
-- **Review workflow:** pending, approved and rejected states with reviewer attribution and decision history.
+- **Review workflow:** pending, approved and rejected states, transactional decision recording, reviewer attribution and permanent approval history.
 - **Assessments:** scored evaluations, assessor attribution, notes and automatically calculated outcomes.
 - **Staff administration:** authenticated staff directory, invitation emails and Staff/Admin role assignment through a protected server-side function.
 - **Audit trail:** records key operational actions and actor attribution.
@@ -22,7 +22,8 @@ TSI Portal brings talent registration, portfolio records, review workflows and o
 - **Identity:** Supabase Auth email/password sessions.
 - **Data:** Supabase Postgres with Row Level Security.
 - **Media:** private Supabase Storage bucket named `talent-photos`.
-- **Privileged staff operations:** Supabase Edge Function `admin-staff`. The service-role key is used only inside the function runtime and must never be exposed in browser code.
+- **Privileged staff operations:** Supabase Edge Function `admin-staff` for invitations, role changes, account suspension and reactivation. Suspensions also apply an Auth ban; active-staff checks in RLS block existing sessions from protected data. The service-role key is used only inside the function runtime and must never be exposed in browser code.
+- **Transactional approvals:** the `record_talent_decision` Postgres RPC updates talent status and writes an approval-history record atomically under the caller's RLS permissions.
 - **Continuous integration:** GitHub Actions installs dependencies, audits production dependencies and builds the production bundle on pushes and pull requests.
 
 ## Local development
@@ -80,6 +81,6 @@ Before a public launch or enterprise procurement review:
 
 ## Current release
 
-**Version 1.2.0 — enterprise workflow integration.**
+**Version 1.3.0 — governance and approval history.**
 
 The frontend build is checked by GitHub Actions. A successful build confirms that the source compiles; it does not replace live end-to-end testing, deployment verification, a security assessment or legal/compliance review.
