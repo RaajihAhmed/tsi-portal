@@ -356,9 +356,9 @@ export default function App() {
       toast('Staff invitation failed: ' + (data?.error || error.message));
       return false;
     }
-    setStaffProfiles(current => [...current, data.profile]);
-    await writeActivity('Invited staff member', 'Staff', data.profile.id, { email, role });
-    toast('Invitation sent to ' + email);
+    setStaffProfiles(current => [...current.filter(profile => profile.id !== data.profile.id), data.profile]);
+    await writeActivity(data.existing_account ? 'Added existing account to staff' : 'Invited staff member', 'Staff', data.profile.id, { email, role, existing_account: Boolean(data.existing_account) });
+    toast(data.message || (data.existing_account ? 'Existing account added to staff.' : 'Invitation sent to ' + email));
     return true;
   };
 
