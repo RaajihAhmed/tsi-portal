@@ -208,6 +208,7 @@ export default function App() {
     }
     let alive = true;
     const loadWorkspace = async () => {
+      try {
       const [a, p, l, o, approvals] = await Promise.all([
         supabase.from('assessments').select('id,talent_id,assessment_type,assessor_id,score,result,notes,assessed_at,created_at,talents(full_name,talent_type)').order('assessed_at', { ascending: false }),
         roleForUser(user) === 'Super Admin'
@@ -243,6 +244,9 @@ export default function App() {
         talent: row.talents?.full_name || 'Talent record',
         talentCode: row.talents?.talent_code || ''
       })));
+      } catch (error) {
+        if (alive) toast('Workspace data could not be loaded: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
+      }
     };
     loadWorkspace();
     return () => { alive = false; };
