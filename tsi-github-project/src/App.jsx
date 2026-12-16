@@ -74,7 +74,10 @@ function mapTalent(row) {
     score: row.assessment_score ?? 0,
     status: row.status || 'Pending',
     joined: row.created_at
-      ? new Date(row.created_at).toISOString().slice(0, 10)
+      ? (() => {
+          const created = new Date(row.created_at);
+          return created.getFullYear() + '-' + String(created.getMonth() + 1).padStart(2, '0') + '-' + String(created.getDate()).padStart(2, '0');
+        })()
       : ''
   };
 }
