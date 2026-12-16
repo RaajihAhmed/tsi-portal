@@ -532,16 +532,45 @@ export function Assessments({talents,assessments=[],onAdd,toast}) {
   </Card>;
 }
 
-export function Staff({profiles=[],currentUser}) {
+export function Staff({profiles=[],currentUser,onInvite,onRoleChange,role}) {
+  const [open,setOpen]=useState(false);
+  const [form,setForm]=useState({fullName:'',email:'',role:'Staff'});
+  const [saving,setSaving]=useState(false);
+  const [savingRole,setSavingRole]=useState('');
+  const canManage=role==='Super Admin';
   const active=profiles.filter(p=>p.is_active).length;
   const admins=profiles.filter(p=>['Admin','Super Admin'].includes(p.role)).length;
+  const submit=async e=>{
+    e.preventDefault();setSaving(true);
+    const ok=await onInvite(form);setSaving(false);
+    if(ok){setOpen(false);setForm({fullName:'',email:'',role:'Staff'});}
+  };
+  const changeRole=async (id,nextRole)=>{
+    setSavingRole(id);
+    await onRoleChange(id,nextRole);
+    setSavingRole('');
+  };
   return <>
-    <div className="grid4"><Stat icon="Users" label="Staff accounts" value={profiles.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={currentUser?.app_metadata?.role || 'Staff'}/></div>
-    <Card title="Authorised staff directory">
-      <p className="muted">This directory is read from Supabase profiles. Account creation, password resets and role assignment remain controlled by Supabase Auth and database administrators; the browser never receives privileged service credentials.</p>
-      <Table rows={profiles} cols={[{k:'full_name',h:'Staff member',r:r=>r.full_name||'Name not set'},{k:'role',h:'Access role',r:r=><Badge v={r.role}/>},{k:'is_active',h:'Account status',r:r=><Badge v={r.is_active?'Active':'Suspended'}/>},{k:'created_at',h:'Added',r:r=>new Date(r.created_at).toLocaleDateString()},{k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'}]}/>
-      {!profiles.length&&<p className="muted">No staff profiles are visible to this account. Check that a profile exists and that the signed-in user has the required access role.</p>}
+    <div className="grid4"><Stat icon="Users" label="Staff accounts" value={profiles.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={role}/></div>
+    <Card title="Authorised staff directory" action={canManage?<button className="primary" onClick={()=>setOpen(true)}><I n="UserPlus"/> Invite staff</button>:null}>
+      <p className="muted">Staff access is provisioned through a secure server-side function. Role changes update both Supabase Auth app metadata and the staff profile; service credentials never enter the browser.</p>
+      <Table rows={profiles} cols={[
+        {k:'full_name',h:'Staff member',r:r=>r.full_name||'Name not set'},
+        {k:'email',h:'Work email',r:r=>r.email||'Not available'},
+        {k:'role',h:'Access role',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<select disabled={savingRole===r.id} value={r.role} onClick:e=>e.stopPropagation()} onChange={e=>changeRole(r.id,e.target.value)}><option>Staff</option><option>Admin</option></select>:<Badge v={r.role}/>},
+        {k:'is_active',h:'Account status',r:r=><Badge v={r.is_active?'Active':'Suspended'}/>},
+        {k:'created_at',h:'Added',r:r=>new Date(r.created_at).toLocaleDateString()},
+        {k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'}
+      ]}/>
+      {!profiles.length&&<p className="muted">No staff profiles are visible to this account.</p>}
     </Card>
+    {open&&<Modal title="Invite a staff member" onClose={()=>!saving&&setOpen(false)}><form className="stack" onSubmit={submit}>
+      <Field label="Full name"><input required value={form.fullName} onChange={e=>setForm({...form,fullName:e.target.value})}/></Field>
+      <Field label="Work email"><input type="email" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></Field>
+      <Field label="Access role"><select value={form.role} onChange={e=>setForm({...form,role:e.target.value})}><option>Staff</option><option>Admin</option></select></Field>
+      <p className="muted">An invitation email will be sent. Super Admin access cannot be granted from this form.</p>
+      <button className="primary" disabled={saving}>{saving?'Sending invitation…':'Send secure invitation'}</button>
+    </form></Modal>}
   </>;
 }
 
