@@ -108,3 +108,80 @@ dl>div{padding:10px 12px;background:#f8faff;border:1px solid #edf1f7;border-radi
 .feed li{padding:12px 2px;line-height:1.5}
 @media(max-width:899px){main{padding:18px}.top{padding:12px 16px}}
 @media(max-width:560px){main{padding:12px}.card{padding:15px;border-radius:12px}.grid4{gap:10px}.stat{min-height:96px}}
+
+
+/* TSI Portal — consistent dark interface */
+:root{
+  color-scheme:dark;
+  --navy:#080f1d;
+  --blue:#7c9cff;
+  --bg:#0b1220;
+  --line:#263247;
+  --txt:#e7edf8;
+  --mut:#9aa9c0;
+}
+html,body,#root{min-height:100%;background:#0b1220;color:#e7edf8}
+body{background:radial-gradient(ellipse at 15% 0%,#142442 0%,#0b1220 55%);color:var(--txt)}
+a{color:#9ab3ff}
+aside{background:linear-gradient(180deg,#080f1d 0%,#0d1729 100%);border-right:1px solid #263247;box-shadow:8px 0 28px #0005}
+.brand{color:#f4f7ff}
+nav a{color:#b8c5dc}
+nav a:hover{background:#ffffff12}
+nav a.on{background:linear-gradient(100deg,#365fe0,#5279f5);color:#fff}
+.top{background:#101a2bed;border-bottom:1px solid #263247;color:#eef3ff}
+.me small,.muted{color:#9aa9c0}
+.av{background:#3155ba;color:#fff}
+.card{background:#111c2e;border:1px solid #26354d;color:#e7edf8;box-shadow:0 6px 24px #0002}
+.card:hover{border-color:#3a4c69;box-shadow:0 9px 28px #0003}
+.stat b{color:#f0f4ff}
+.stat p{color:#a9b7ce}
+.stat .ic{background:#1b2d50;color:#9ab3ff}
+.primary{background:linear-gradient(135deg,#3157c9,#426be8);color:#fff;box-shadow:0 4px 12px #0003}
+.primary:hover{background:linear-gradient(135deg,#416be8,#5b82ff)}
+.ghost{background:#152238;color:#dce6f8;border-color:#34445e}
+.ghost:hover{background:#1c2c46;border-color:#526789}
+button:disabled{opacity:.5}
+input,select,textarea{background:#0c1627;color:#e7edf8;border-color:#34445e}
+input::placeholder,textarea::placeholder{color:#7788a4}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline-color:#8aa7ff}
+.field{color:#b9c7dd}
+th{background:#17243a;color:#aab9d0;border-color:#2a3951}
+td{color:#d5dfef;border-color:#26354b}
+tr.click:hover{background:#192943}
+.empty{color:#9aa9c0}
+.badge{background:#26344a;color:#d5e0f2}
+.badge.approved,.badge.passed,.badge.active{background:#123d32;color:#83e0b5}
+.badge.pending,.badge.review,.badge.invited{background:#493719;color:#ffd27a}
+.badge.rejected,.badge.failed,.badge.suspended{background:#4b2429;color:#ffaaa9}
+.tabs{background:#0b1525}
+.tabs a{color:#b9c7dd}
+.tabs a.on{background:#233653;color:#fff}
+.prof .avatar{border-color:#26354d;box-shadow:0 5px 18px #0005}
+dl>div{background:#0d192b;border-color:#26354b}
+dt{color:#9aa9c0}
+dd{color:#e7edf8}
+.feed li{border-color:#26354b;color:#d9e3f2}
+.feed small{color:#91a2bc}
+.modal{background:#111c2e;border-color:#34445e;color:#e7edf8;box-shadow:0 24px 70px #0009}
+.overlay{background:#020817bb}
+.login{background:radial-gradient(circle at 15% 15%,#243e70 0%,transparent 35%),linear-gradient(135deg,#070e1b,#122342)}
+.login form{background:#111c2e;border-color:#34445e;color:#e7edf8}
+.login form h2{color:#f1f5ff}
+.login .field{color:#c2cee1}
+.login .hero{color:#f4f7ff}
+.login .hero p{color:#c1cde2}
+.login .hero small{color:#d8e2f5;border-color:#ffffff30}
+.toast{background:#1a2c4a;border-color:#405779;color:#fff}
+.error{color:#ffaaa9}
+.preview-notice{background:#392d18;border-color:#6e562d;color:#ffe0a0}
+.scrim{background:#020817bb}
+.bars i{background:#6689ff}
+.donut>div{filter:brightness(1.25)}
+.modal header{color:#f1f5ff}
+details,summary,pre{color:#c9d6e9}
+::selection{background:#3559b8;color:#fff}
+@media print{
+  :root{color-scheme:light}
+  body{background:#fff;color:#111}
+  .card{background:#fff;color:#111;box-shadow:none}
+}
