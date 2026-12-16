@@ -230,7 +230,11 @@ export function Register({type,onAdd,toast}) {
 
 export function Profile({id,talents,setStatus,role}){const t=talents.find(x=>x.id===id);if(!t)return <Card title="Talent not found"><a href="#/talents">Back to talents</a></Card>;
 const can=role!=='Staff';const as=assessments.filter(a=>a.talent===t.name);
-return <div className="grid2 prof"><Card><div className="avatar">{t.name.split(' ').map(w=>w[0]).join('')}</div><h2>{t.name}</h2><p className="muted">{t.type} · {t.id}</p><Badge v={t.status}/>
+{t.photoUrl ? (
+  <img src={t.photoUrl} alt={t.name} className="avatar" />
+) : (
+  <div className="avatar">{t.name.split(' ').map(w=>w[0]).join('')}</div>
+)}
 {can&&t.status==='Pending'&&<div className="actions"><button className="ghost danger" onClick={()=>setStatus(t.id,'Rejected')}>Reject</button><button className="primary" onClick={()=>setStatus(t.id,'Approved')}>Approve</button></div>}</Card>
 <Card title="Details"><dl>{[['Specialty',t.skill],['Age',t.age],['City',t.city],['Phone',t.phone],['Email',t.email],['Experience',t.experience+' years'],['Registered',t.joined],['Latest score',t.score||'Not assessed']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Card>
 <Card title="Assessment history" cls="span2"><Table rows={as} cols={[{k:'id',h:'ID'},{k:'date',h:'Date'},{k:'assessor',h:'Assessor'},{k:'score',h:'Score'},{k:'result',h:'Result',r:r=><Badge v={r.result}/>}]}/></Card></div>}
