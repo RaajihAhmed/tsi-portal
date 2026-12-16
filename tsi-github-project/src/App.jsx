@@ -212,22 +212,30 @@ export default function App() {
       setLoadingTalents(true);
       setDbError('');
 
-      const { data, error } = await supabase
-        .from('talents')
-        .select('*')
-        .order('created_at', { ascending: false });
+      try {
+        const { data, error } = await supabase
+          .from('talents')
+          .select('*')
+          .order('created_at', { ascending: false });
 
-      if (!alive) return;
+        if (!alive) return;
 
-      if (error) {
-        setDbError(error.message);
-        toast('Could not load talents: ' + error.message);
-      } else {
-   const mapped = await Promise.all((data || []).map(mapTalentWithPhoto));
-    setTalents(mapped);
+        if (error) {
+          setDbError(error.message);
+          toast('Could not load talents: ' + error.message);
+          return;
+        }
+
+        const mapped = await Promise.all((data || []).map(mapTalentWithPhoto));
+        if (alive) setTalents(mapped);
+      } catch (error) {
+        if (alive) {
+          setDbError(error.message || 'Unexpected error while loading talents.');
+          toast('Could not load talents: ' + (error.message || 'Unexpected error.'));
+        }
+      } finally {
+        if (alive) setLoadingTalents(false);
       }
-
-      setLoadingTalents(false);
     };
 
     loadTalents();
