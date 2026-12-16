@@ -32,7 +32,7 @@ TSI Portal brings talent registration, portfolio records, review workflows and o
 Requirements: Node.js 22 or later and npm.
 
 1. Open `tsi-github-project/`.
-2. Install dependencies: `npm install`.
+2. Install the locked dependencies: `npm ci`.
 3. Create a `.env` file in that directory with:
 
    ```env
