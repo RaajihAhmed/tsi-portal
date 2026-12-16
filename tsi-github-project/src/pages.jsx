@@ -1,6 +1,6 @@
-import {useState} from 'react';
+import {useState,useEffect} from 'react';
 import {Card,Stat,Badge,Modal,Field,Table,Bars,Donut,I} from './ui.jsx';
-import {TYPES,staff,logs,assessments,monthly} from './mock.js';
+import {TYPES} from './mock.js';
 const go=h=>{location.hash=h};
 const slug={Dancer:'dancers','Musical Artist':'artists',Model:'models'};
 const cnt=(a,f)=>a.filter(f).length;
@@ -14,12 +14,44 @@ return <div className="login"><div className="hero"><h1>TSI Portal</h1><p>Talent
 <Field label="Sign in as"><select value={role} onChange={x=>setRole(x.target.value)}>{['Super Admin','Admin','Staff'].map(r=><option key={r}>{r}</option>)}</select></Field>
 <button className="primary">Sign in</button></form></div>}
 
-export function Dashboard({talents}){const by=TYPES.map(t=>({l:t,v:cnt(talents,x=>x.type===t)}));
-return <>
-<div className="grid4"><Stat icon="Users" label="Total talents" value={talents.length} /><Stat icon="Clock" label="Pending approval" value={cnt(talents,t=>t.status==='Pending')} delta="Needs review"/><Stat icon="BadgeCheck" label="Approved" value={cnt(talents,t=>t.status==='Approved')}/><Stat icon="ClipboardCheck" label="Assessments" value={assessments.length}/></div>
-<div className="grid2"><Card title="Registrations by month"><Bars data={monthly}/></Card><Card title="Talent by category"><Donut data={by}/></Card></div>
-<div className="grid2"><Card title="Recent registrations" action={<a href="#/talents">View all</a>}><Table cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]} rows={talents.slice(0,5)} onRow={r=>go('/talent/'+r.id)}/></Card>
-<Card title="Latest activity"><ul className="feed">{logs.slice(0,6).map(l=><li key={l.id}><b>{l.user}</b> {l.action.toLowerCase()} <em>{l.target}</em><small>{l.time}</small></li>)}</ul></Card></div></>}
+function monthlyRegistrations(talents) {
+  const now = new Date();
+  return Array.from({ length: 6 }, (_, index) => {
+    const date = new Date(now.getFullYear(), now.getMonth() - (5 - index), 1);
+    const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0');
+    return { l: date.toLocaleDateString(undefined, { month: 'short' }), v: talents.filter(t => (t.joined || '').slice(0, 7) === key).length };
+  });
+}
+
+export function Dashboard({talents,assessments=[],logs=[]}) {
+  const by=TYPES.map(t=>({l:t,v:cnt(talents,x=>x.type===t)}));
+  const monthData=monthlyRegistrations(talents);
+  const passRate=assessments.length ? Math.round(assessments.filter(a=>a.result==='Passed').length/assessments.length*100) : 0;
+  return <>
+    <div className="grid4">
+      <Stat icon="Users" label="Total talents" value={talents.length}/>
+      <Stat icon="Clock" label="Pending approval" value={cnt(talents,t=>t.status==='Pending')} delta="Needs review"/>
+      <Stat icon="BadgeCheck" label="Approved" value={cnt(talents,t=>t.status==='Approved')}/>
+      <Stat icon="ClipboardCheck" label="Assessments" value={assessments.length}/>
+    </div>
+    <div className="grid2">
+      <Card title="Registrations — last six months"><Bars data={monthData}/></Card>
+      <Card title="Talent portfolio"><Donut data={by}/></Card>
+    </div>
+    <div className="grid2">
+      <Card title="Recent registrations" action={<a href="#/talents">View all</a>}>
+        <Table cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]} rows={talents.slice(0,5)} onRow={r=>go('/talent/'+r.id)}/>
+      </Card>
+      <Card title="Recent activity">
+        {logs.length ? <ul className="feed">{logs.slice(0,6).map(l=><li key={l.id}><b>{l.user}</b> {String(l.action).toLowerCase()} <em>{l.target}</em><small>{l.time}</small></li>)}</ul> : <p className="muted">No recorded activity yet. Actions will appear here as the team uses the portal.</p>}
+      </Card>
+    </div>
+    <div className="grid2">
+      <Card title="Assessment performance"><div className="stat"><div><p>Pass rate</p><b>{passRate}%</b><small>{assessments.length} recorded assessments</small></div></div></Card>
+      <Card title="Operational snapshot"><dl><div><dt>Approved talent</dt><dd>{cnt(talents,t=>t.status==='Approved')}</dd></div><div><dt>Rejected registrations</dt><dd>{cnt(talents,t=>t.status==='Rejected')}</dd></div><div><dt>Unassessed approved talent</dt><dd>{talents.filter(t=>t.status==='Approved'&&!assessments.some(a=>a.talentId===t.dbId)).length}</dd></div><div><dt>Last refreshed</dt><dd>{new Date().toLocaleString()}</dd></div></dl></Card>
+    </div>
+  </>;
+}
 
 export function TalentList({talents,type}){const[q,setQ]=useState('');const[s,setS]=useState('All');
 const rows=talents.filter(t=>(!type||t.type===type)&&(s==='All'||t.status===s)&&(t.name+t.id+t.city).toLowerCase().includes(q.toLowerCase()));
@@ -228,7 +260,7 @@ export function Register({type,onAdd,toast}) {
 
 
 
-export function Profile({id,talents,setStatus,role,onUpdate}) {
+export function Profile({id,talents,setStatus,role,onUpdate,assessmentRecords=[]}) {
   const t = talents.find(x => x.id === id);
   const [editing,setEditing] = useState(false);
   const [form,setForm] = useState({});
@@ -245,7 +277,7 @@ export function Profile({id,talents,setStatus,role,onUpdate}) {
 
   const canManage = role === 'Admin' || role === 'Super Admin';
   const canApprove = role !== 'Staff';
-  const as = assessments.filter(a => a.talent === t.name);
+  const as = assessmentRecords.filter(a => a.talentId === t.dbId);
 
   const startEdit = () => {
     setForm({
@@ -473,24 +505,91 @@ export function Profile({id,talents,setStatus,role,onUpdate}) {
 export function Approvals({talents,setStatus,role}){const rows=talents.filter(t=>t.status==='Pending');
 return <Card title={'Approval queue ('+rows.length+')'}>{role==='Staff'&&<p className="muted">Staff can view the queue. Admins make the decision.</p>}<Table rows={rows} onRow={r=>go('/talent/'+r.id)} cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'joined',h:'Submitted'},{k:'a',h:'Decision',r:r=>role==='Staff'?'-':<span className="actions" onClick={e=>e.stopPropagation()}><button className="ghost danger" onClick={()=>setStatus(r.id,'Rejected')}>Reject</button><button className="primary" onClick={()=>setStatus(r.id,'Approved')}>Approve</button></span>}]}/></Card>}
 
-export function Assessments({talents,toast}){const[list,setL]=useState(assessments);const[open,setO]=useState(false);const[f,setF]=useState({talent:'',score:''});
-const ok=talents.filter(t=>t.status==='Approved');
-const save=e=>{e.preventDefault();const t=ok.find(x=>x.id===f.talent);if(!t||!(f.score>=0&&f.score<=100))return toast('Choose a talent and a score from 0 to 100');const s=+f.score;setL([{id:'ASM-'+(900+list.length),talent:t.name,type:t.type,assessor:'You',date:new Date().toISOString().slice(0,10),score:s,result:s>=75?'Passed':s>=65?'Review':'Failed'},...list]);setO(false);toast('Assessment recorded')};
-return <Card title="Assessments" action={<button className="primary" onClick={()=>setO(true)}><I n="Plus"/> New assessment</button>}><Table rows={list} cols={[{k:'id',h:'ID'},{k:'talent',h:'Talent'},{k:'type',h:'Category'},{k:'assessor',h:'Assessor'},{k:'date',h:'Date'},{k:'score',h:'Score'},{k:'result',h:'Result',r:r=><Badge v={r.result}/>}]}/>
-{open&&<Modal title="New assessment" onClose={()=>setO(false)}><form className="stack" onSubmit={save}><Field label="Talent"><select value={f.talent} onChange={e=>setF({...f,talent:e.target.value})}><option value="">Select approved talent</option>{ok.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}</select></Field><Field label="Score (0-100)"><input type="number" value={f.score} onChange={e=>setF({...f,score:e.target.value})}/></Field><button className="primary">Save assessment</button></form></Modal>}</Card>}
+export function Assessments({talents,assessments=[],onAdd,toast}) {
+  const [open,setOpen]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [f,setF]=useState({talent:'',type:'General',score:'',notes:''});
+  const approved=talents.filter(t=>t.status==='Approved');
+  const save=async e=>{
+    e.preventDefault();
+    const score=Number(f.score);
+    if(!f.talent || !Number.isFinite(score) || score<0 || score>100) return toast('Choose a talent and enter a score from 0 to 100.');
+    setSaving(true);
+    const ok=await onAdd({talentId:f.talent,type:f.type,score,notes:f.notes});
+    setSaving(false);
+    if(ok){setOpen(false);setF({talent:'',type:'General',score:'',notes:''});}
+  };
+  return <Card title={'Assessments · '+assessments.length} action={<button className="primary" onClick={()=>setOpen(true)}><I n="Plus"/> New assessment</button>}>
+    <p className="muted">Assessments are saved to the organisation database and attributed to the signed-in assessor.</p>
+    <Table rows={assessments} cols={[{k:'date',h:'Date',r:r=>new Date(r.date).toLocaleDateString()},{k:'talent',h:'Talent'},{k:'type',h:'Assessment'},{k:'assessor',h:'Assessor'},{k:'score',h:'Score'},{k:'result',h:'Result',r:r=><Badge v={r.result}/>} ]}/>
+    {open&&<Modal title="Record assessment" onClose={()=>!saving&&setOpen(false)}><form className="stack" onSubmit={save}>
+      <Field label="Approved talent"><select required value={f.talent} onChange={e=>setF({...f,talent:e.target.value})}><option value="">Select talent</option>{approved.map(t=><option key={t.dbId} value={t.dbId}>{t.name}</option>)}</select></Field>
+      <Field label="Assessment type"><select value={f.type} onChange={e=>setF({...f,type:e.target.value})}><option>General</option><option>Technical skill</option><option>Performance</option><option>Professionalism</option><option>Portfolio review</option><option>Audition</option></select></Field>
+      <Field label="Score (0–100)"><input type="number" min="0" max="100" required value={f.score} onChange={e=>setF({...f,score:e.target.value})}/></Field>
+      <Field label="Assessor notes"><textarea rows="4" value={f.notes} onChange={e=>setF({...f,notes:e.target.value})}/></Field>
+      <button className="primary" disabled={saving}>{saving?'Saving…':'Save assessment'}</button>
+    </form></Modal>}
+  </Card>;
+}
 
-export function Staff({toast}){const[list,setL]=useState(staff);const[open,setO]=useState(false);const[f,setF]=useState({name:'',email:'',role:'Staff'});
-const inv=e=>{e.preventDefault();if(!f.name||!f.email)return toast('Enter a name and email');setL([...list,{id:'STF-'+(300+list.length),...f,status:'Invited',last:'Never'}]);setO(false);toast('Invitation sent (mock)')};
-return <Card title="Staff" action={<button className="primary" onClick={()=>setO(true)}><I n="UserPlus"/> Invite staff</button>}><Table rows={list} cols={[{k:'name',h:'Name'},{k:'email',h:'Email'},{k:'role',h:'Role'},{k:'last',h:'Last active'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]}/>
-{open&&<Modal title="Invite staff" onClose={()=>setO(false)}><form className="stack" onSubmit={inv}><Field label="Full name"><input value={f.name} onChange={e=>setF({...f,name:e.target.value})}/></Field><Field label="Email"><input value={f.email} onChange={e=>setF({...f,email:e.target.value})}/></Field><Field label="Role"><select value={f.role} onChange={e=>setF({...f,role:e.target.value})}><option>Admin</option><option>Staff</option></select></Field><button className="primary">Send invitation</button></form></Modal>}</Card>}
+export function Staff({profiles=[],currentUser}) {
+  const active=profiles.filter(p=>p.is_active).length;
+  const admins=profiles.filter(p=>['Admin','Super Admin'].includes(p.role)).length;
+  return <>
+    <div className="grid4"><Stat icon="Users" label="Staff accounts" value={profiles.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={currentUser?.app_metadata?.role || 'Staff'}/></div>
+    <Card title="Authorised staff directory">
+      <p className="muted">This directory is read from Supabase profiles. Account creation, password resets and role assignment remain controlled by Supabase Auth and database administrators; the browser never receives privileged service credentials.</p>
+      <Table rows={profiles} cols={[{k:'full_name',h:'Staff member',r:r=>r.full_name||'Name not set'},{k:'role',h:'Access role',r:r=><Badge v={r.role}/>},{k:'is_active',h:'Account status',r:r=><Badge v={r.is_active?'Active':'Suspended'}/>},{k:'created_at',h:'Added',r:r=>new Date(r.created_at).toLocaleDateString()},{k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'}]}/>
+      {!profiles.length&&<p className="muted">No staff profiles are visible to this account. Check that a profile exists and that the signed-in user has the required access role.</p>}
+    </Card>
+  </>;
+}
 
-export function Reports({talents,toast}){const st=['Approved','Pending','Rejected'].map(l=>({l,v:cnt(talents,t=>t.status===l)}));const sc=TYPES.map(t=>{const a=talents.filter(x=>x.type===t&&x.score);return{l:t.split(' ')[0],v:Math.round(a.reduce((s,x)=>s+x.score,0)/(a.length||1))}});
-return <><div className="grid2"><Card title="Registrations by month"><Bars data={monthly}/></Card><Card title="Status breakdown"><Donut data={st}/></Card><Card title="Average assessment score"><Bars data={sc}/></Card><Card title="Export"><p className="muted">Download summaries for management meetings.</p><div className="actions">{['PDF','CSV','Excel'].map(x=><button key={x} className="ghost" onClick={()=>toast(x+' export is a placeholder')}><I n="Download"/> {x}</button>)}</div></Card></div></>}
+function downloadCsv(filename, rows) {
+  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+  const csv=rows.map(row=>row.map(quote).join(',')).join('\r\n');
+  const blob=new Blob(['\\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=filename;a.click();URL.revokeObjectURL(url);
+}
 
-export function Logs(){const[q,setQ]=useState('');const rows=logs.filter(l=>(l.user+l.action+l.target).toLowerCase().includes(q.toLowerCase()));
-return <Card title="Activity logs"><div className="toolbar"><div className="search"><I n="Search"/><input placeholder="Filter by user, action or ID" value={q} onChange={e=>setQ(e.target.value)}/></div></div><Table rows={rows} cols={[{k:'time',h:'Time'},{k:'user',h:'User'},{k:'action',h:'Action'},{k:'target',h:'Record'}]}/></Card>}
+export function Reports({talents,assessments=[],toast}) {
+  const statuses=['Approved','Pending','Rejected'].map(l=>({l,v:cnt(talents,t=>t.status===l)}));
+  const categories=TYPES.map(t=>({l:t,v:cnt(talents,x=>x.type===t)}));
+  const scoreData=TYPES.map(t=>{const a=assessments.filter(x=>talents.some(v=>v.dbId===x.talentId&&v.type===t));return {l:t.split(' ')[0],v:a.length?Math.round(a.reduce((sum,x)=>sum+x.score,0)/a.length):0};});
+  const exportTalents=()=>downloadCsv('tsi-talent-register.csv',[['Talent ID','Full name','Category','Specialty','City','Status','Registered'],...talents.map(t=>[t.id,t.name,t.type,t.skill,t.city,t.status,t.joined])]);
+  const exportAssessments=()=>downloadCsv('tsi-assessments.csv',[['Talent','Assessment','Score','Result','Assessed at'],...assessments.map(a=>[a.talent,a.type,a.score,a.result,a.date])]);
+  return <>
+    <div className="grid4"><Stat icon="Users" label="Talent records" value={talents.length}/><Stat icon="BadgeCheck" label="Approved" value={cnt(talents,t=>t.status==='Approved')}/><Stat icon="ClipboardCheck" label="Assessments" value={assessments.length}/><Stat icon="TrendingUp" label="Average score" value={assessments.length?Math.round(assessments.reduce((sum,a)=>sum+a.score,0)/assessments.length):'—'}/></div>
+    <div className="grid2"><Card title="Talent status"><Donut data={statuses}/></Card><Card title="Talent categories"><Donut data={categories}/></Card><Card title="Average score by category"><Bars data={scoreData}/></Card><Card title="Management exports"><p className="muted">Export live database records for operational reviews and management reporting.</p><div className="actions"><button className="ghost" onClick={exportTalents}><I n="Download"/> Talent CSV</button><button className="ghost" onClick={exportAssessments}><I n="Download"/> Assessment CSV</button><button className="ghost" onClick={()=>window.print()}><I n="Printer"/> Print / PDF</button></div></Card></div>
+  </>;
+}
 
-export function Settings({toast}){const[o,setO]=useState({email:true,approve:true,twofa:false,logs:true});const tg=k=>setO({...o,[k]:!o[k]});
-return <div className="grid2"><Card title="Organisation"><form className="stack" onSubmit={e=>{e.preventDefault();toast('Settings are not connected to the database yet.')}}><Field label="Organisation name"><input defaultValue="TSI"/></Field><Field label="Contact email"><input defaultValue=""/></Field><Field label="Time zone"><select><option>Africa/Kampala (EAT)</option></select></Field><button className="primary">Save changes</button></form></Card>
-<Card title="Preferences">{[['email','Email notifications'],['approve','Notify me of new approvals'],['twofa','Require two-factor sign-in'],['logs','Keep activity logs for 12 months']].map(([k,l])=><label className="switch" key={k}><span>{l}</span><input type="checkbox" checked={o[k]} onChange={()=>tg(k)}/></label>)}</Card>
-<Card title="Backend connection" cls="span2"><p className="muted">Talent registrations, profiles and approval status are connected to Supabase. Assessments, staff management, activity logs and organisation settings are not connected yet.</p></Card></div>}
+export function Logs({logs=[]}) {
+  const[q,setQ]=useState('');
+  const rows=logs.filter(l=>(l.user+l.action+l.target).toLowerCase().includes(q.toLowerCase()));
+  return <Card title={'Audit trail · '+logs.length+' recent events'}>
+    <p className="muted">Events are written to the audit table when supported actions are completed. This view is restricted to administrators by database policy.</p>
+    <div className="toolbar"><div className="search"><I n="Search"/><input placeholder="Filter by user, action or record" value={q} onChange={e=>setQ(e.target.value)}/></div></div>
+    <Table rows={rows} cols={[{k:'time',h:'Time'},{k:'user',h:'Actor'},{k:'action',h:'Action'},{k:'target',h:'Record'},{k:'details',h:'Details',r:r=>JSON.stringify(r.details||{})}]}/>
+    {!logs.length&&<p className="muted">No audit events are visible yet.</p>}
+  </Card>;
+}
+
+export function Settings({settings,onSave,role}) {
+  const [form,setForm]=useState({organization_name:'TSI',contact_email:'',time_zone:'Africa/Kampala'});
+  const [saving,setSaving]=useState(false);
+  useEffect(()=>{if(settings)setForm({organization_name:settings.organization_name||'TSI',contact_email:settings.contact_email||'',time_zone:settings.time_zone||'Africa/Kampala'});},[settings]);
+  const editable=role==='Super Admin';
+  const save=async e=>{e.preventDefault();setSaving(true);const ok=await onSave(form);setSaving(false);};
+  return <div className="grid2">
+    <Card title="Organisation profile"><form className="stack" onSubmit={save}>
+      <Field label="Organisation name"><input required disabled={!editable} value={form.organization_name} onChange={e=>setForm({...form,organization_name:e.target.value})}/></Field>
+      <Field label="Contact email"><input type="email" disabled={!editable} value={form.contact_email} onChange={e=>setForm({...form,contact_email:e.target.value})}/></Field>
+      <Field label="Time zone"><select disabled={!editable} value={form.time_zone} onChange={e=>setForm({...form,time_zone:e.target.value})}><option value="Africa/Kampala">Africa/Kampala (EAT)</option><option value="UTC">UTC</option><option value="Europe/London">Europe/London</option></select></Field>
+      {editable?<button className="primary" disabled={saving}>{saving?'Saving…':'Save organisation settings'}</button>:<p className="muted">Only Super Admin can change organisation settings.</p>}
+    </form></Card>
+    <Card title="Security and governance"><ul className="feed"><li><b>Authentication</b><small>Supabase Auth password sign-in and persistent sessions.</small></li><li><b>Database access</b><small>Row Level Security is enabled on the application tables.</small></li><li><b>Role enforcement</b><small>Database policies use trusted app metadata claims.</small></li><li><b>Audit history</b><small>Administrative audit records are stored separately from talent data.</small></li></ul></Card>
+    <Card title="Platform configuration" cls="span2"><dl><div><dt>Organisation</dt><dd>{settings?.organization_name||'Loading…'}</dd></div><div><dt>Time zone</dt><dd>{settings?.time_zone||'Africa/Kampala'}</dd></div><div><dt>Last updated</dt><dd>{settings?.updated_at?new Date(settings.updated_at).toLocaleString():'Not available'}</dd></div></dl></Card>
+  </div>;
+}
