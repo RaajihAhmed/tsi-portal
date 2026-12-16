@@ -1,62 +1,86 @@
-# TSI Portal — GitHub-ready React frontend
+# TSI Portal
 
-Private internal Talent Management System for authorised TSI staff. Built with React, Vite and Supabase Auth.
+**Private internal talent operations workspace for dancers, musical artists and models.**
 
-## Included
-- React + JavaScript + Vite frontend
-- Supabase email/password sign-in (no public sign-up page)
-- Role-aware navigation for `Staff`, `Admin`, and `Super Admin`
-- Dashboard, talent directory, dancer / musical artist / model sections
-- Registration, talent profile, approvals, assessments, staff, reports, activity log and settings screens
-- Responsive UI
+This project contains the React + Vite frontend for TSI Portal. The live application uses Supabase Auth, Postgres, Row Level Security, private Supabase Storage and a protected Edge Function for staff administration.
 
-## Important integration boundary
-This repository deliberately does **not** create, alter, or assume a Supabase database schema. The current screens still use local preview records from `src/mock.js`. Registration, approvals, assessments, staff invitations, reports and activity logs are not yet persisted to Supabase.
+## Current modules
 
-The earlier project requirements say to connect to the existing Supabase project and not replace its database. The actual table definitions, column names, foreign keys, RLS policies and storage buckets have not yet been verified. Those details must be mapped before enabling database writes. Do not run a guessed SQL schema against the existing project.
+- Dashboard with live talent, approval and assessment summaries.
+- Talent directory with dancer, musical artist and model categories.
+- Talent registration and editable talent profiles.
+- Private talent photo uploads and expiring signed image URLs.
+- Admin approval decisions with transactional approval history.
+- Talent assessments and calculated outcomes.
+- Staff directory, invitations, role changes, suspension and reactivation.
+- Management reports, CSV exports and print-to-PDF.
+- Activity log and organisation settings.
+- Personal security settings for registering, listing and removing passkeys.
+- Responsive navigation and light/dark styling.
 
-## 1. Run locally
-1. Install Node.js (LTS).
-2. Download / clone this repository.
-3. In the project folder run:
+## Technology
 
-   ```bash
-   npm install
-   ```
-4. Copy `.env.example` to `.env.local`.
-5. Fill in the existing Supabase Project URL and publishable (anon) key:
+- React 18 and JavaScript.
+- Vite build tooling.
+- Supabase Auth and Postgres.
+- Supabase Storage bucket: `talent-photos` (private, JPG/PNG/WebP, 5 MB maximum).
+- Supabase Edge Function: `admin-staff` (JWT verification enabled; privileged operations are server-side).
+- Cloudflare Workers static assets configuration via `wrangler.jsonc`.
+
+## Authentication and roles
+
+There is no public staff sign-up screen. Accounts are created by an authorised Super Admin or provisioned through a trusted administrative process.
+
+Roles are `Staff`, `Admin` and `Super Admin`. UI navigation is role-aware, but database and Edge Function permissions are enforced independently by trusted server-side checks and RLS policies.
+
+Users sign in with their account password. They may also register a passkey from **My security** and use the authenticator supported by their device, such as Face ID, fingerprint, Windows Hello, a device PIN or a password manager. Supabase passkey support is currently experimental; test it on the exact production origin and supported devices before relying on it operationally.
+
+## Local development
+
+Requirements: Node.js 22 or later and npm.
+
+1. Open `tsi-github-project/`.
+2. Install dependencies with `npm install`.
+3. Create a `.env` file with:
 
    ```env
-   VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-   VITE_SUPABASE_ANON_KEY=YOUR_PUBLISHABLE_OR_ANON_KEY
-   ```
-6. Start the app:
-
-   ```bash
-   npm run dev
+   VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+   VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_PUBLISHABLE_OR_LEGACY_ANON_KEY
    ```
 
-## 2. Supabase authentication
-- Enable Email provider in Supabase Authentication.
-- Create staff users through the Supabase dashboard or a trusted admin process. There is no public registration route.
-- Set each user's role in trusted `app_metadata` to one of `Staff`, `Admin`, or `Super Admin`. Do not put authorization roles in user-editable `user_metadata`.
-- The app defaults unknown roles to `Staff`.
-- Configure allowed redirect URLs for your deployed site in Supabase Authentication settings.
+4. Start the development server with `npm run dev`.
+5. Create a production bundle with `npm run build`.
 
-## 3. Deploy to Cloudflare Pages
-- Push this repository to GitHub.
-- In Cloudflare Pages, import the GitHub repository.
-- Framework preset: Vite.
+Never place a Supabase service-role or secret key in a `VITE_*` variable or browser bundle.
+
+## Deployment
+
+The Vite production build is written to `dist/`. The repository includes a Wrangler static-assets configuration. The production hosting project must have the following build settings:
+
 - Build command: `npm run build`
 - Build output directory: `dist`
-- Add environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Cloudflare Pages settings.
-- Redeploy after adding variables.
+- Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
 
-## 4. Required before production database use
-Provide the existing Supabase schema export (or screenshots of Table Editor showing tables and columns), RLS policies, and Storage bucket names. Then map the current TSI forms and workflows to the existing structures without creating a competing backend.
+A green GitHub Actions build verifies installation, production dependency audit and compilation. It does **not** prove that Cloudflare has deployed the latest commit or that live authentication, database workflows and device passkeys work.
 
-## Security notes
-- Never commit `.env.local` or service-role keys to GitHub.
-- A publishable/anon key is designed for frontend use, but security depends on correct Row Level Security policies.
-- Never put a Supabase service-role key in browser code.
-- All staff authorization must be enforced by Supabase RLS / trusted server-side policies, not only by hiding UI menu items.
+## Database and security
+
+The frontend is mapped to the existing Supabase tables: `profiles`, `talents`, `applications`, `assessments`, `approvals`, `activity_logs` and `organization_settings`. Exposed application tables have RLS enabled. The talent photo bucket is private.
+
+The `admin-staff` Edge Function checks the caller's authenticated identity, trusted role metadata and active Super Admin profile before using Auth administration privileges. Its service-role credential must remain in the Edge Function environment only.
+
+## Release-readiness checks still required
+
+- Enable leaked-password protection in Supabase Auth.
+- Decide whether the GitHub repository should be private; it is currently public.
+- Commit and use a reproducible npm lockfile for deterministic dependency installation.
+- Verify the deployed production commit and hosting environment variables.
+- Test password and passkey sign-in on real supported devices.
+- Complete end-to-end tests for Staff, Admin and Super Admin using separate accounts.
+- Test staff invitations, role changes, suspension and reactivation with non-production accounts.
+- Review backups, retention, monitoring, incident response and privacy obligations.
+- Complete an independent security assessment before handling sensitive production talent records.
+
+## Current verification boundary
+
+The project has a successful CI production build. That is a compile-time check, not a certification of production readiness. Live browser testing, full role-based end-to-end testing and independent penetration testing remain separate requirements.
