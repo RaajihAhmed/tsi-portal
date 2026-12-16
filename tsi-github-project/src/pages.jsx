@@ -62,7 +62,8 @@ export function Register({type,onAdd,toast}) {
   const [photo,setPhoto]=useState(null);
   const [er,setEr]=useState({});
   const set=k=>e=>setF({...f,[k]:e.target.value});
-  const today=new Date().toISOString().slice(0,10);
+  const nowDate=new Date();
+  const today=nowDate.getFullYear()+'-'+String(nowDate.getMonth()+1).padStart(2,'0')+'-'+String(nowDate.getDate()).padStart(2,'0');
 
   const age=f.dateOfBirth ? (() => {
     const [y,m,d]=f.dateOfBirth.split('-').map(Number);
