@@ -357,9 +357,10 @@ setTalents(current => [mappedTalent, ...current]);
       return;
     }
 
-    setTalents(current =>
-      current.map(t => t.dbId === talent.dbId ? mapTalent(data) : t)
-    );
+    const mappedTalent = await mapTalentWithPhoto(data);
+setTalents(current =>
+  current.map(t => t.dbId === talent.dbId ? mappedTalent : t)
+);
 
     toast('Talent status updated.');
   };
