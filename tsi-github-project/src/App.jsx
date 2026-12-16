@@ -234,7 +234,13 @@ export default function App() {
       } else {
         // The admin-staff Edge Function wraps its list in { profiles: [...] };
         // regular profile queries return an array directly.
-        const rows = Array.isArray(p.data) ? p.data : (p.data?.profiles || []);
+        const candidates = [
+          p.data,
+          p.data?.profiles,
+          p.data?.data,
+          p.data?.data?.profiles
+        ];
+        const rows = candidates.find(Array.isArray) || [];
         setStaffProfiles(rows);
       }
       if (l.error && l.code !== '42501') console.warn('Activity logs:', l.error.message);
@@ -356,7 +362,16 @@ export default function App() {
       toast('Staff invitation failed: ' + (data?.error || error.message));
       return false;
     }
-    setStaffProfiles(current => [...current.filter(profile => profile.id !== data.profile.id), data.profile]);
+    setStaffProfiles(current => {
+      const rows = Array.isArray(current)
+        ? current
+        : Array.isArray(current?.profiles)
+          ? current.profiles
+          : Array.isArray(current?.data)
+            ? current.data
+            : [];
+      return [...rows.filter(profile => profile?.id !== data.profile.id), data.profile];
+    });
     await writeActivity(data.existing_account ? 'Added existing account to staff' : 'Invited staff member', 'Staff', data.profile.id, { email, role, existing_account: Boolean(data.existing_account) });
     toast(data.message || (data.existing_account ? 'Existing account added to staff.' : 'Invitation sent to ' + email));
     return true;
