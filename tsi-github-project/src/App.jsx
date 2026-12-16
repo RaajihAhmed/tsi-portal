@@ -223,7 +223,8 @@ export default function App() {
         setDbError(error.message);
         toast('Could not load talents: ' + error.message);
       } else {
-        setTalents((data || []).map(mapTalent));
+   const mapped = await Promise.all((data || []).map(mapTalentWithPhoto));
+    setTalents(mapped);
       }
 
       setLoadingTalents(false);
