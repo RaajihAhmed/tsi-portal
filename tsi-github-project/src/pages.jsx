@@ -493,8 +493,35 @@ export function Profile({id,talents,setStatus,role,onUpdate,assessmentRecords=[]
 
 
 
-export function Approvals({talents,setStatus,role}){const rows=talents.filter(t=>t.status==='Pending');
-return <Card title={'Approval queue ('+rows.length+')'}>{role==='Staff'&&<p className="muted">Staff can view the queue. Admins make the decision.</p>}<Table rows={rows} onRow={r=>go('/talent/'+r.id)} cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'joined',h:'Submitted'},{k:'a',h:'Decision',r:r=>role==='Staff'?'-':<span className="actions" onClick={e=>e.stopPropagation()}><button className="ghost danger" onClick={()=>setStatus(r.id,'Rejected')}>Reject</button><button className="primary" onClick={()=>setStatus(r.id,'Approved')}>Approve</button></span>}]}/></Card>}
+export function Approvals({talents,setStatus,role,history=[]}) {
+  const rows=talents.filter(t=>t.status==='Pending');
+  return <>
+    <Card title={'Approval queue ('+rows.length+')'}>
+      {role==='Staff'&&<p className="muted">Staff can view the queue. Admins make the decision.</p>}
+      <Table rows={rows} onRow={r=>go('/talent/'+r.id)} cols={[
+        {k:'name',h:'Name'},
+        {k:'type',h:'Category'},
+        {k:'joined',h:'Submitted'},
+        {k:'a',h:'Decision',r:r=>role==='Staff'?'-':<span className="actions" onClick={e=>e.stopPropagation()}>
+          <button className="ghost danger" onClick={()=>setStatus(r.id,'Rejected')}>Reject</button>
+          <button className="primary" onClick={()=>setStatus(r.id,'Approved')}>Approve</button>
+        </span>}
+      ]}/>
+    </Card>
+    {role!=='Staff'&&<Card title={'Decision history · '+history.length}>
+      <p className="muted">A permanent record of approval and rejection decisions, including the responsible account and timestamp.</p>
+      <Table rows={history} cols={[
+        {k:'date',h:'Decision date',r:r=>new Date(r.date).toLocaleString()},
+        {k:'talent',h:'Talent'},
+        {k:'talentCode',h:'Talent ID'},
+        {k:'decision',h:'Decision',r:r=><Badge v={r.decision}/>},
+        {k:'notes',h:'Notes',r:r=>r.notes||'—'},
+        {k:'decidedBy',h:'Decided by',r:r=>String(r.decidedBy||'').slice(0,8)+'…'}
+      ]}/>
+      {!history.length&&<p className="muted">No approval decisions have been recorded yet.</p>}
+    </Card>}
+  </>;
+}
 
 export function Assessments({talents,assessments=[],onAdd,toast}) {
   const [open,setOpen]=useState(false);
