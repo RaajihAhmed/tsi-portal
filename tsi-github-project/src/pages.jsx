@@ -495,6 +495,19 @@ export function Profile({id,talents,setStatus,role,onUpdate,assessmentRecords=[]
 
 export function Approvals({talents,setStatus,role,history=[]}) {
   const rows=talents.filter(t=>t.status==='Pending');
+  const [decision,setDecision]=useState(null);
+  const [notes,setNotes]=useState('');
+  const [saving,setSaving]=useState(false);
+  const confirmDecision=async()=>{
+    if(!decision)return;
+    setSaving(true);
+    try {
+      const ok=await setStatus(decision.id,decision.status,notes);
+      if(ok){setDecision(null);setNotes('');}
+    } finally {
+      setSaving(false);
+    }
+  };
   return <>
     <Card title={'Approval queue ('+rows.length+')'}>
       {role==='Staff'&&<p className="muted">Staff can view the queue. Admins make the decision.</p>}
@@ -503,8 +516,8 @@ export function Approvals({talents,setStatus,role,history=[]}) {
         {k:'type',h:'Category'},
         {k:'joined',h:'Submitted'},
         {k:'a',h:'Decision',r:r=>role==='Staff'?'-':<span className="actions" onClick={e=>e.stopPropagation()}>
-          <button className="ghost danger" onClick={()=>setStatus(r.id,'Rejected')}>Reject</button>
-          <button className="primary" onClick={()=>setStatus(r.id,'Approved')}>Approve</button>
+          <button className="ghost danger" onClick={()=>{setDecision({id:r.id,status:'Rejected',name:r.name});setNotes('');}}>Reject</button>
+          <button className="primary" onClick={()=>{setDecision({id:r.id,status:'Approved',name:r.name});setNotes('');}}>Approve</button>
         </span>}
       ]}/>
     </Card>
@@ -520,6 +533,18 @@ export function Approvals({talents,setStatus,role,history=[]}) {
       ]}/>
       {!history.length&&<p className="muted">No approval decisions have been recorded yet.</p>}
     </Card>}
+    {decision&&<Modal title={decision.status+' talent'} onClose={()=>!saving&&setDecision(null)}>
+      <div className="stack">
+        <p>Confirm {decision.status.toLowerCase()} for <b>{decision.name}</b>.</p>
+        <Field label="Reviewer notes (optional)">
+          <textarea rows="4" value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Add a reason or feedback for the decision."/>
+        </Field>
+        <div className="actions">
+          <button className="ghost" disabled={saving} onClick={()=>setDecision(null)}>Cancel</button>
+          <button className="primary" disabled={saving} onClick={confirmDecision}>{saving?'Saving…':'Confirm decision'}</button>
+        </div>
+      </div>
+    </Modal>}
   </>;
 }
 
