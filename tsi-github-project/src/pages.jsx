@@ -5,15 +5,6 @@ const go=h=>{location.hash=h};
 const slug={Dancer:'dancers','Musical Artist':'artists',Model:'models'};
 const cnt=(a,f)=>a.filter(f).length;
 
-export function Login({onLogin}){const[role,setRole]=useState('Super Admin');const[e,setE]=useState('');const[err,setErr]=useState('');
-const sub=ev=>{ev.preventDefault();if(!/\S+@\S+\.\S+/.test(e))return setErr('Enter a valid work email address.');onLogin(role,e)};
-return <div className="login"><div className="hero"><h1>TSI Portal</h1><p>Talent management for dancers, musical artists and models, in one private workspace.</p></div>
-<form className="card" onSubmit={sub}><h2>Sign in</h2><p className="muted">Demo only. Any valid email works until Supabase auth is connected.</p>
-<Field label="Work email" error={err}><input value={e} onChange={x=>setE(x.target.value)} placeholder="name@tsi.example"/></Field>
-<Field label="Password"><input type="password" defaultValue="demo-password"/></Field>
-<Field label="Sign in as"><select value={role} onChange={x=>setRole(x.target.value)}>{['Super Admin','Admin','Staff'].map(r=><option key={r}>{r}</option>)}</select></Field>
-<button className="primary">Sign in</button></form></div>}
-
 function monthlyRegistrations(talents) {
   const now = new Date();
   return Array.from({ length: 6 }, (_, index) => {
