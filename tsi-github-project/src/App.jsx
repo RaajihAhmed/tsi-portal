@@ -73,7 +73,22 @@ function mapTalent(row) {
 }
 
 
+// Convert a talent record and generate a secure viewing link for its photo.
+async function mapTalentWithPhoto(row) {
+  const talent = mapTalent(row);
 
+  if (row.photo_path) {
+    const { data, error } = await supabase.storage
+      .from('talent-photos')
+      .createSignedUrl(row.photo_path, 3600);
+
+    if (!error) {
+      talent.photoUrl = data.signedUrl;
+    }
+  }
+
+  return talent;
+}
 function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
