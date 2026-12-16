@@ -557,7 +557,7 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,role}) {
       <Table rows={profiles} cols={[
         {k:'full_name',h:'Staff member',r:r=>r.full_name||'Name not set'},
         {k:'email',h:'Work email',r:r=>r.email||'Not available'},
-        {k:'role',h:'Access role',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<select disabled={savingRole===r.id} value={r.role} onClick:e=>e.stopPropagation()} onChange={e=>changeRole(r.id,e.target.value)}><option>Staff</option><option>Admin</option></select>:<Badge v={r.role}/>},
+        {k:'role',h:'Access role',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<select disabled={savingRole===r.id} value={r.role} onClick={e=>e.stopPropagation()}} onChange={e=>changeRole(r.id,e.target.value)}><option>Staff</option><option>Admin</option></select>:<Badge v={r.role}/>},
         {k:'is_active',h:'Account status',r:r=><Badge v={r.is_active?'Active':'Suspended'}/>},
         {k:'created_at',h:'Added',r:r=>new Date(r.created_at).toLocaleDateString()},
         {k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'}
