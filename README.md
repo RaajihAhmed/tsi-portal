@@ -14,12 +14,13 @@ TSI Portal brings talent registration, portfolio records, review workflows and o
 - **Audit trail:** records key operational actions and actor attribution.
 - **Management reporting:** live operational summaries, CSV exports and print-to-PDF support.
 - **Organisation settings:** centrally stored organisation name, contact email and time zone.
+- **Account security:** password sign-in and recovery, passkey registration and sign-in using supported device authenticators.
 - **Responsive interface:** desktop and mobile layouts with role-aware navigation.
 
 ## Architecture
 
 - **Frontend:** React 18 + Vite.
-- **Identity:** Supabase Auth email/password sessions.
+- **Identity:** Supabase Auth email/password sessions, password recovery and experimental WebAuthn passkeys.
 - **Data:** Supabase Postgres with Row Level Security.
 - **Media:** private Supabase Storage bucket named `talent-photos`.
 - **Privileged staff operations:** Supabase Edge Function `admin-staff` for invitations, role changes, account suspension and reactivation. Suspensions also apply an Auth ban; active-staff checks in RLS block existing sessions from protected data. The service-role key is used only inside the function runtime and must never be exposed in browser code.
@@ -71,11 +72,12 @@ The staff Edge Function rejects non-Super Admin callers and checks the caller's 
 Before a public launch or enterprise procurement review:
 
 - Enable leaked-password protection in Supabase Auth.
+- Add the production site origin to Supabase Auth redirect URL allowlists and test password recovery.
 - Configure a verified sender domain and test invitation/password-reset email delivery.
 - Confirm production hosting environment variables and deployment health.
 - Review RLS policies, Storage policies, backups, retention and incident response.
 - Rotate any credentials that may have been pasted into chat, tickets or source control.
-- Add a committed npm lockfile and review all development dependency advisories.
+- Review all development dependency advisories and keep the committed npm lockfile current.
 - Run end-to-end tests for each role using separate test accounts.
 - Complete an independent penetration test and privacy/legal review appropriate to the operating jurisdictions.
 
