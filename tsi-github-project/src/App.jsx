@@ -239,6 +239,8 @@ function SecurityPage({ user, onPasswordUpdated }) {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState('');
+  const [passwordError, setPasswordError] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -281,26 +283,26 @@ function SecurityPage({ user, onPasswordUpdated }) {
 
   const savePassword = async (event) => {
     event.preventDefault();
-    setError(''); setMessage('');
+    setPasswordError(''); setPasswordMessage('');
     if (newPassword.length < 8) {
-      setError('Use a password with at least 8 characters.');
+      setPasswordError('Use a password with at least 8 characters.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('The password confirmation does not match.');
+      setPasswordError('The password confirmation does not match.');
       return;
     }
     setPasswordBusy(true);
     try {
       const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
-      if (passwordError) setError(passwordError.message);
+      if (passwordError) setPasswordError(passwordError.message);
       else {
-        setMessage('Your password has been updated successfully.');
+        setPasswordMessage('Your password has been updated successfully.');
         setNewPassword(''); setConfirmPassword('');
         if (onPasswordUpdated) onPasswordUpdated();
       }
     } catch (passwordError) {
-      setError(passwordError instanceof Error ? passwordError.message : 'Could not update your password.');
+      setPasswordError(passwordError instanceof Error ? passwordError.message : 'Could not update your password.');
     } finally {
       setPasswordBusy(false);
     }
@@ -329,6 +331,8 @@ function SecurityPage({ user, onPasswordUpdated }) {
         <label className="field"><span>Confirm new password</span><input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label>
         <button className="primary" disabled={passwordBusy}>{passwordBusy?'Updating password…':'Update password'}</button>
       </form>
+      {passwordMessage && <p className="success" role="status">{passwordMessage}</p>}
+      {passwordError && <p className="error" role="alert">{passwordError}</p>}
     </section>
     <section className="card">
       <h3>Sign-in methods</h3>
