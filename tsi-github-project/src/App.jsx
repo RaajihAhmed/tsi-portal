@@ -20,6 +20,12 @@ const NAV = [
 ];
 
 const RANK = { Staff: 0, Admin: 1, 'Super Admin': 2 };
+const roleForUser = (activeUser) => {
+  const raw = String(activeUser?.app_metadata?.role || 'Staff').toLowerCase().replace(/_/g, ' ');
+  if (raw === 'super admin') return 'Super Admin';
+  if (raw === 'admin') return 'Admin';
+  return 'Staff';
+};
 
 const useHash = () => {
   const [h, setH] = useState(location.hash.slice(1) || '/dashboard');
@@ -163,6 +169,11 @@ function AuthScreen() {
 export default function App() {
   const [user, setUser] = useState(null);
   const [talents, setTalents] = useState([]);
+  const [assessments, setAssessments] = useState([]);
+  const [staffProfiles, setStaffProfiles] = useState([]);
+  const [activityLogs, setActivityLogs] = useState([]);
+  const [organizationSettings, setOrganizationSettings] = useState(null);
+
   const [loadingTalents, setLoadingTalents] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
@@ -174,6 +185,51 @@ export default function App() {
     setMsg(message);
     window.setTimeout(() => setMsg(''), 3000);
   };
+
+  const writeActivity = async (action, targetType, targetId, details = {}) => {
+    if (!supabase || !user) return;
+    const { error } = await supabase.from('activity_logs').insert({
+      actor_id: user.id, action, target_type: targetType || null,
+      target_id: targetId ? String(targetId) : null, details
+    });
+    if (error) console.warn('Activity log could not be saved:', error.message);
+  };
+
+  // Load all enterprise modules from their existing Supabase tables.
+  useEffect(() => {
+    if (!user || !supabase) {
+      setAssessments([]); setStaffProfiles([]); setActivityLogs([]);
+      setOrganizationSettings(null); return;
+    }
+    let alive = true;
+    const loadWorkspace = async () => {
+      const [a, p, l, o] = await Promise.all([
+        supabase.from('assessments').select('id,talent_id,assessment_type,assessor_id,score,result,notes,assessed_at,created_at,talents(full_name,talent_type)').order('assessed_at', { ascending: false }),
+        supabase.from('profiles').select('id,full_name,role,is_active,created_at').order('created_at', { ascending: true }),
+        supabase.from('activity_logs').select('id,actor_id,action,target_type,target_id,details,created_at').order('created_at', { ascending: false }).limit(100),
+        supabase.from('organization_settings').select('*').eq('id', 1).maybeSingle()
+      ]);
+      if (!alive) return;
+      if (a.error) console.warn('Assessments:', a.error.message);
+      else setAssessments((a.data || []).map(row => ({
+        id: row.id, talentId: row.talent_id, talent: row.talents?.full_name || 'Talent record',
+        type: row.assessment_type || 'General', assessor: row.assessor_id === user.id ? (user.email || 'You') : 'Staff member',
+        date: row.assessed_at, score: Number(row.score), result: row.result || 'Pending', notes: row.notes || ''
+      })));
+      if (p.error) console.warn('Staff profiles:', p.error.message);
+      else setStaffProfiles(p.data || []);
+      if (l.error && l.code !== '42501') console.warn('Activity logs:', l.error.message);
+      else setActivityLogs((l.data || []).map(row => ({
+        id: row.id, user: row.actor_id === user.id ? (user.email || 'You') : 'Staff member',
+        action: row.action, target: row.target_type ? row.target_type + (row.target_id ? ' · ' + row.target_id : '') : 'Workspace',
+        time: new Date(row.created_at).toLocaleString(), details: row.details || {}
+      })));
+      if (o.error) console.warn('Organisation settings:', o.error.message);
+      else setOrganizationSettings(o.data);
+    };
+    loadWorkspace();
+    return () => { alive = false; };
+  }, [user]);
 
   // Restore the real Supabase login session.
   useEffect(() => {
@@ -244,6 +300,37 @@ export default function App() {
       alive = false;
     };
   }, [user]);
+
+  const createAssessment = async ({ talentId, type, score, notes }) => {
+    if (!supabase || !user) return false;
+    const { data, error } = await supabase.from('assessments').insert({
+      talent_id: talentId, assessment_type: type || 'General',
+      assessor_id: user.id, score: Number(score), notes: notes || null
+    }).select('id,talent_id,assessment_type,assessor_id,score,result,notes,assessed_at').single();
+    if (error) { toast('Assessment could not be saved: ' + error.message); return false; }
+    const talent = talents.find(item => item.dbId === talentId);
+    const mapped = { id:data.id, talentId:data.talent_id, talent:talent?.name || 'Talent record',
+      type:data.assessment_type || 'General', assessor:user.email || 'You',
+      date:data.assessed_at, score:Number(data.score), result:data.result || 'Pending', notes:data.notes || '' };
+    setAssessments(current => [mapped, ...current]);
+    await writeActivity('Created assessment', 'Assessment', data.id, { talent: mapped.talent, score: mapped.score, result: mapped.result });
+    toast('Assessment saved successfully.');
+    return true;
+  };
+
+  const saveOrganizationSettings = async (values) => {
+    if (!supabase || !user) return false;
+    const { data, error } = await supabase.from('organization_settings').update({
+      organization_name: values.organization_name.trim(),
+      contact_email: values.contact_email || null,
+      time_zone: values.time_zone, updated_by: user.id, updated_at: new Date().toISOString()
+    }).eq('id', 1).select('*').single();
+    if (error) { toast('Settings could not be saved: ' + error.message); return false; }
+    setOrganizationSettings(data);
+    await writeActivity('Updated organisation settings', 'Settings', '1', { organization_name: data.organization_name });
+    toast('Organisation settings saved.');
+    return true;
+  };
 
   // Save a new talent to Supabase.
   
@@ -532,17 +619,17 @@ setTalents(current =>
       />
     );
   } else if (section === 'assessments') {
-    page = <P.Assessments talents={talents} toast={toast} />;
+    page = <P.Assessments talents={talents} assessments={assessments} onAdd={createAssessment} toast={toast} />;
   } else if (section === 'staff') {
-    page = <P.Staff toast={toast} />;
+    page = <P.Staff profiles={staffProfiles} currentUser={user} />;
   } else if (section === 'reports') {
-    page = <P.Reports talents={talents} toast={toast} />;
+    page = <P.Reports talents={talents} assessments={assessments} toast={toast} />;
   } else if (section === 'logs') {
-    page = <P.Logs />;
+    page = <P.Logs logs={activityLogs} />;
   } else if (section === 'settings') {
-    page = <P.Settings toast={toast} />;
+    page = <P.Settings settings={organizationSettings} onSave={saveOrganizationSettings} role={role} />;
   } else {
-    page = <P.Dashboard talents={talents} />;
+    page = <P.Dashboard talents={talents} assessments={assessments} logs={activityLogs} />;
   }
 
   return (
