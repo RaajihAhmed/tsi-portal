@@ -614,10 +614,7 @@ setTalents(current =>
 
   if (!user) return <AuthScreen />;
 
-  const suppliedRole = user.app_metadata?.role;
-  const role = ['Staff', 'Admin', 'Super Admin'].includes(suppliedRole)
-    ? suppliedRole
-    : 'Staff';
+  const role = roleForUser(user);
 
   const email = user.email || 'staff';
   const nav = NAV.filter(n => !n[3] || RANK[role] >= RANK[n[3]]);
@@ -740,12 +737,6 @@ setTalents(current =>
             <I n="LogOut" />
           </button>
         </header>
-
-        <div className="preview-notice">
-          <strong>Supabase connection:</strong> Talent registrations and
-          talent records are connected to your database.
-          Other modules are still being integrated.
-        </div>
 
         {dbError && (
           <div className="error">
