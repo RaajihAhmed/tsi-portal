@@ -98,13 +98,19 @@ export function Register({type,onAdd,toast}) {
     setEr(x);
     if(Object.keys(x).length) return;
 
-    const result=await onAdd({
-      ...f,
-      age,
-      photo,
-      type,
-      experience:Number(f.experience)||0
-    });
+    let result;
+    try {
+      result=await onAdd({
+        ...f,
+        age,
+        photo,
+        type,
+        experience:Number(f.experience)||0
+      });
+    } catch (error) {
+      toast('Registration failed: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
+      return;
+    }
 
     if(result===false) return;
     
@@ -309,6 +315,17 @@ export function Profile({id,talents,setStatus,role,onUpdate,assessmentRecords=[]
     event.preventDefault();
     if (!form.fullName.trim()) return alert('Enter the talent’s legal full name.');
     if (!form.dateOfBirth) return alert('Enter the talent’s date of birth.');
+    const [birthYear,birthMonth,birthDay] = form.dateOfBirth.split('-').map(Number);
+    const birthDate = new Date(birthYear,birthMonth-1,birthDay);
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    if (!Number.isFinite(birthDate.getTime()) || birthDate > today) return alert('Date of birth cannot be in the future.');
+    let editedAge = today.getFullYear() - birthYear;
+    if (today.getMonth() + 1 < birthMonth || (today.getMonth() + 1 === birthMonth && today.getDate() < birthDay)) editedAge--;
+    if (editedAge < 10) return alert('Talent must be at least 10 years old.');
+    if (editedAge < 18 && (!form.guardianName.trim() || !form.guardianPhone.trim() || !form.guardianConsent)) {
+      return alert('For a talent under 18, guardian name, phone and consent are required.');
+    }
     if (photo && !['image/jpeg','image/png','image/webp'].includes(photo.type)) {
       return alert('Use a JPG, PNG or WebP photo.');
     }
@@ -317,9 +334,14 @@ export function Profile({id,talents,setStatus,role,onUpdate,assessmentRecords=[]
     }
 
     setSaving(true);
-    const saved = await onUpdate(t.id,form,photo);
-    setSaving(false);
-    if (saved) setEditing(false);
+    try {
+      const saved = await onUpdate(t.id,form,photo);
+      if (saved) setEditing(false);
+    } catch (error) {
+      alert('Could not save talent changes: ' + (error instanceof Error ? error.message : 'Unexpected error.'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -558,9 +580,12 @@ export function Assessments({talents,assessments=[],onAdd,toast}) {
     const score=Number(f.score);
     if(!f.talent || !Number.isFinite(score) || score<0 || score>100) return toast('Choose a talent and enter a score from 0 to 100.');
     setSaving(true);
-    const ok=await onAdd({talentId:f.talent,type:f.type,score,notes:f.notes});
-    setSaving(false);
-    if(ok){setOpen(false);setF({talent:'',type:'General',score:'',notes:''});}
+    try {
+      const ok=await onAdd({talentId:f.talent,type:f.type,score,notes:f.notes});
+      if(ok){setOpen(false);setF({talent:'',type:'General',score:'',notes:''});}
+    } finally {
+      setSaving(false);
+    }
   };
   return <Card title={'Assessments · '+assessments.length} action={<button className="primary" onClick={()=>setOpen(true)}><I n="Plus"/> New assessment</button>}>
     <p className="muted">Assessments are saved to the organisation database and attributed to the signed-in assessor.</p>
@@ -595,8 +620,12 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
   const admins=staffRows.filter(p=>['Admin','Super Admin'].includes(p?.role)).length;
   const submit=async e=>{
     e.preventDefault();setSaving(true);
-    const ok=await onInvite(form);setSaving(false);
-    if(ok){setOpen(false);setForm({fullName:'',email:'',role:'Staff'});}
+    try {
+      const ok=await onInvite(form);
+      if(ok){setOpen(false);setForm({fullName:'',email:'',role:'Staff'});}
+    } finally {
+      setSaving(false);
+    }
   };
   const changeRole=async (id,nextRole)=>{
     setSavingRole(id);
