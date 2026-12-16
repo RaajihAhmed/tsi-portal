@@ -227,8 +227,16 @@ export default function App() {
         type: row.assessment_type || 'General', assessor: row.assessor_id === user.id ? (user.email || 'You') : 'Staff member',
         date: row.assessed_at, score: Number(row.score), result: row.result || 'Pending', notes: row.notes || ''
       })));
-      if (p.error) console.warn('Staff profiles:', p.error.message);
-      else setStaffProfiles(p.data || []);
+      if (p.error) {
+        console.warn('Staff profiles:', p.error.message);
+        setStaffProfiles([]);
+        if (roleForUser(user) === 'Super Admin') toast('Staff directory could not be loaded: ' + p.error.message);
+      } else {
+        // The admin-staff Edge Function wraps its list in { profiles: [...] };
+        // regular profile queries return an array directly.
+        const rows = Array.isArray(p.data) ? p.data : (p.data?.profiles || []);
+        setStaffProfiles(rows);
+      }
       if (l.error && l.code !== '42501') console.warn('Activity logs:', l.error.message);
       else setActivityLogs((l.data || []).map(row => ({
         id: row.id, user: row.actor_id === user.id ? (user.email || 'You') : 'Staff member',
