@@ -318,7 +318,8 @@ const addTalent = async (talent) => {
     return false;
   }
 
-  setTalents(current => [mapTalent(data), ...current]);
+  const mappedTalent = await mapTalentWithPhoto(data);
+setTalents(current => [mappedTalent, ...current]);
   toast('Talent saved successfully.');
   return true;
 };
