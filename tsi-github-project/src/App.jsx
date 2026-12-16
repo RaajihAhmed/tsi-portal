@@ -174,6 +174,7 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [talents, setTalents] = useState([]);
   const [assessments, setAssessments] = useState([]);
+  const [approvalHistory, setApprovalHistory] = useState([]);
   const [staffProfiles, setStaffProfiles] = useState([]);
   const [activityLogs, setActivityLogs] = useState([]);
   const [organizationSettings, setOrganizationSettings] = useState(null);
@@ -202,18 +203,21 @@ export default function App() {
   // Load all enterprise modules from their existing Supabase tables.
   useEffect(() => {
     if (!user || !supabase) {
-      setAssessments([]); setStaffProfiles([]); setActivityLogs([]);
+      setAssessments([]); setApprovalHistory([]); setStaffProfiles([]); setActivityLogs([]);
       setOrganizationSettings(null); return;
     }
     let alive = true;
     const loadWorkspace = async () => {
-      const [a, p, l, o] = await Promise.all([
+      const [a, p, l, o, approvals] = await Promise.all([
         supabase.from('assessments').select('id,talent_id,assessment_type,assessor_id,score,result,notes,assessed_at,created_at,talents(full_name,talent_type)').order('assessed_at', { ascending: false }),
         roleForUser(user) === 'Super Admin'
           ? supabase.functions.invoke('admin-staff', { body: { action: 'list' } })
           : supabase.from('profiles').select('id,full_name,role,is_active,created_at').order('created_at', { ascending: true }),
         supabase.from('activity_logs').select('id,actor_id,action,target_type,target_id,details,created_at').order('created_at', { ascending: false }).limit(100),
-        supabase.from('organization_settings').select('*').eq('id', 1).maybeSingle()
+        supabase.from('organization_settings').select('*').eq('id', 1).maybeSingle(),
+        roleForUser(user) === 'Staff'
+          ? Promise.resolve({ data: [], error: null })
+          : supabase.from('approvals').select('id,decision,decision_notes,decided_by,decided_at,talents(full_name,talent_code)').order('decided_at', { ascending: false }).limit(100)
       ]);
       if (!alive) return;
       if (a.error) console.warn('Assessments:', a.error.message);
@@ -232,6 +236,13 @@ export default function App() {
       })));
       if (o.error) console.warn('Organisation settings:', o.error.message);
       else setOrganizationSettings(o.data);
+      if (approvals.error) console.warn('Approval history:', approvals.error.message);
+      else setApprovalHistory((approvals.data || []).map(row => ({
+        id: row.id, decision: row.decision, notes: row.decision_notes || '',
+        decidedBy: row.decided_by, date: row.decided_at,
+        talent: row.talents?.full_name || 'Talent record',
+        talentCode: row.talents?.talent_code || ''
+      })));
     };
     loadWorkspace();
     return () => { alive = false; };
@@ -502,6 +513,15 @@ setTalents(current => [mappedTalent, ...current]);
       talent_code: talent.id,
       decision: status
     });
+    const { data: history, error: historyError } = await supabase.from('approvals')
+      .select('id,decision,decision_notes,decided_by,decided_at,talents(full_name,talent_code)')
+      .order('decided_at', { ascending: false }).limit(100);
+    if (!historyError) setApprovalHistory((history || []).map(row => ({
+      id: row.id, decision: row.decision, notes: row.decision_notes || '',
+      decidedBy: row.decided_by, date: row.decided_at,
+      talent: row.talents?.full_name || 'Talent record',
+      talentCode: row.talents?.talent_code || ''
+    })));
     toast('Talent ' + status.toLowerCase() + ' successfully. Decision history recorded.');
     return true;
   };
@@ -651,6 +671,7 @@ setTalents(current => [mappedTalent, ...current]);
         setStatus={setStatus}
         onUpdate={updateTalent}
         role={role}
+        assessmentRecords={assessments}
       />
     );
   } else if (section === 'approvals') {
@@ -659,6 +680,7 @@ setTalents(current => [mappedTalent, ...current]);
         talents={talents}
         setStatus={setStatus}
         role={role}
+        history={approvalHistory}
       />
     );
   } else if (section === 'assessments') {
