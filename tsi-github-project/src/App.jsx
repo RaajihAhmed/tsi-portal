@@ -349,6 +349,20 @@ export default function App() {
     return true;
   };
 
+  const setStaffActive = async (userId, isActive) => {
+    const { data, error } = await supabase.functions.invoke('admin-staff', {
+      body: { action: 'set_active', user_id: userId, is_active: isActive }
+    });
+    if (error || data?.error) {
+      toast('Staff access update failed: ' + (data?.error || error.message));
+      return false;
+    }
+    setStaffProfiles(current => current.map(profile => profile.id === userId ? { ...profile, ...data.profile } : profile));
+    await writeActivity(isActive ? 'Reactivated staff account' : 'Suspended staff account', 'Staff', userId, { is_active: isActive });
+    toast(isActive ? 'Staff account reactivated.' : 'Staff account suspended.');
+    return true;
+  };
+
   const saveOrganizationSettings = async (values) => {
     if (!supabase || !user) return false;
     const { data, error } = await supabase.from('organization_settings').update({
@@ -652,7 +666,7 @@ setTalents(current =>
   } else if (section === 'assessments') {
     page = <P.Assessments talents={talents} assessments={assessments} onAdd={createAssessment} toast={toast} />;
   } else if (section === 'staff') {
-    page = <P.Staff profiles={staffProfiles} currentUser={user} onInvite={inviteStaff} onRoleChange={changeStaffRole} role={role} />;
+    page = <P.Staff profiles={staffProfiles} currentUser={user} onInvite={inviteStaff} onRoleChange={changeStaffRole} onStatusChange={setStaffActive} role={role} />;
   } else if (section === 'reports') {
     page = <P.Reports talents={talents} assessments={assessments} toast={toast} />;
   } else if (section === 'logs') {
