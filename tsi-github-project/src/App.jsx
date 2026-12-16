@@ -484,7 +484,7 @@ setTalents(current => [mappedTalent, ...current]);
 };
 
   // Record approval decisions and update the talent in one database transaction.
-  const setStatus = async (id, status) => {
+  const setStatus = async (id, status, notes = null) => {
     if (!supabase || !user) return false;
 
     const talent = talents.find(item => item.id === id);
@@ -501,7 +501,7 @@ setTalents(current => [mappedTalent, ...current]);
     const { data, error } = await supabase.rpc('record_talent_decision', {
       p_talent_id: talent.dbId,
       p_decision: status,
-      p_notes: null
+      p_notes: notes
     });
 
     if (error) {
