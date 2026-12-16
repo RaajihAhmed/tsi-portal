@@ -185,3 +185,8 @@ details,summary,pre{color:#c9d6e9}
   body{background:#fff;color:#111}
   .card{background:#fff;color:#111;box-shadow:none}
 }
+
+/* Session restoration is a focused state, not a half-rendered login screen. */
+.login.session-loading{grid-template-columns:1fr;place-items:center;text-align:center}
+.login.session-loading .hero{max-width:520px}
+tr.click:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
