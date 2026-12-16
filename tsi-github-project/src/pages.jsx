@@ -85,7 +85,7 @@ export function Register({type,onAdd,toast}) {
     });
 
     if(result===false) return;
-    toast('Registration submitted successfully.');
+    
     go('/'+slug[type]);
   };
 
