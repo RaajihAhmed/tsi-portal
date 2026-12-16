@@ -205,7 +205,7 @@ export default function App() {
     const loadWorkspace = async () => {
       const [a, p, l, o] = await Promise.all([
         supabase.from('assessments').select('id,talent_id,assessment_type,assessor_id,score,result,notes,assessed_at,created_at,talents(full_name,talent_type)').order('assessed_at', { ascending: false }),
-        supabase.from('profiles').select('id,full_name,role,is_active,created_at').order('created_at', { ascending: true }),
+        roleForUser(user) === 'Super Admin'\n          ? supabase.functions.invoke('admin-staff', { body: { action: 'list' } })\n          : supabase.from('profiles').select('id,full_name,role,is_active,created_at').order('created_at', { ascending: true }),
         supabase.from('activity_logs').select('id,actor_id,action,target_type,target_id,details,created_at').order('created_at', { ascending: false }).limit(100),
         supabase.from('organization_settings').select('*').eq('id', 1).maybeSingle()
       ]);
@@ -315,6 +315,35 @@ export default function App() {
     setAssessments(current => [mapped, ...current]);
     await writeActivity('Created assessment', 'Assessment', data.id, { talent: mapped.talent, score: mapped.score, result: mapped.result });
     toast('Assessment saved successfully.');
+    return true;
+  };
+
+  const inviteStaff = async ({ fullName, email, role }) => {
+    if (!supabase) return false;
+    const { data, error } = await supabase.functions.invoke('admin-staff', {
+      body: { action: 'invite', full_name: fullName, email, role }
+    });
+    if (error || data?.error) {
+      toast('Staff invitation failed: ' + (data?.error || error.message));
+      return false;
+    }
+    setStaffProfiles(current => [...current, data.profile]);
+    await writeActivity('Invited staff member', 'Staff', data.profile.id, { email, role });
+    toast('Invitation sent to ' + email);
+    return true;
+  };
+
+  const changeStaffRole = async (userId, role) => {
+    const { data, error } = await supabase.functions.invoke('admin-staff', {
+      body: { action: 'change_role', user_id: userId, role }
+    });
+    if (error || data?.error) {
+      toast('Role update failed: ' + (data?.error || error.message));
+      return false;
+    }
+    setStaffProfiles(current => current.map(profile => profile.id === userId ? { ...profile, ...data.profile } : profile));
+    await writeActivity('Changed staff role', 'Staff', userId, { role });
+    toast('Staff role updated.');
     return true;
   };
 
@@ -621,7 +650,7 @@ setTalents(current =>
   } else if (section === 'assessments') {
     page = <P.Assessments talents={talents} assessments={assessments} onAdd={createAssessment} toast={toast} />;
   } else if (section === 'staff') {
-    page = <P.Staff profiles={staffProfiles} currentUser={user} />;
+    page = <P.Staff profiles={staffProfiles} currentUser={user} onInvite={inviteStaff} onRoleChange={changeStaffRole} role={role} />;
   } else if (section === 'reports') {
     page = <P.Reports talents={talents} assessments={assessments} toast={toast} />;
   } else if (section === 'logs') {
