@@ -1,0 +1,35 @@
+name: TSI Portal CI
+
+on:
+  push:
+    paths:
+      - "tsi-github-project/**"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "tsi-github-project/**"
+      - ".github/workflows/ci.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Install and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tsi-github-project
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: tsi-github-project/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: Build production bundle
+        run: npm run build
