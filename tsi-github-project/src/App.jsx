@@ -73,6 +73,7 @@ function mapTalent(row) {
 }
 
 
+
 function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
