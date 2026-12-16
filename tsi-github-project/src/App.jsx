@@ -373,6 +373,102 @@ setTalents(current =>
     toast('Talent status updated.');
   };
 
+  // Update talent details and optional photo in Supabase.
+  const updateTalent = async (id, details, photo) => {
+    if (!supabase || !user) {
+      toast('You must be signed in to edit a talent.');
+      return false;
+    }
+
+    const talent = talents.find(t => t.id === id);
+    if (!talent?.dbId) {
+      toast('Could not identify this database record.');
+      return false;
+    }
+
+    let photoPath = talent.photoPath || null;
+    let uploadedPath = null;
+
+    if (photo) {
+      const safeName = photo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      uploadedPath = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('talent-photos')
+        .upload(uploadedPath, photo, { cacheControl:'3600', upsert:false });
+
+      if (uploadError) {
+        toast('Photo upload failed: ' + uploadError.message);
+        return false;
+      }
+      photoPath = uploadedPath;
+    }
+
+    let age = null;
+    if (details.dateOfBirth) {
+      const [year,month,day] = details.dateOfBirth.split('-').map(Number);
+      const today = new Date();
+      age = today.getFullYear() - year;
+      if (today.getMonth() + 1 < month ||
+          (today.getMonth() + 1 === month && today.getDate() < day)) age--;
+    }
+
+    const record = {
+      full_name: details.fullName.trim(),
+      stage_name: details.stageName || null,
+      date_of_birth: details.dateOfBirth || null,
+      age,
+      gender: details.gender || null,
+      nationality: details.nationality || null,
+      district: details.district || null,
+      physical_address: details.address || null,
+      city: details.city || null,
+      phone: details.phone || null,
+      email: details.email || null,
+      specialty: details.skill || null,
+      experience_years: Number(details.experience) || 0,
+      portfolio_url: details.portfolio || null,
+      notes: details.notes || null,
+      guardian_full_name: details.guardianName || null,
+      guardian_relationship: details.guardianRelationship || null,
+      guardian_phone: details.guardianPhone || null,
+      guardian_email: details.guardianEmail || null,
+      guardian_consent: Boolean(details.guardianConsent),
+      emergency_contact_name: details.emergencyName || null,
+      emergency_contact_phone: details.emergencyPhone || null,
+      identification_type: details.idType || null,
+      identification_reference: details.idReference || null,
+      photo_path: photoPath,
+      updated_at: new Date().toISOString()
+    };
+
+    const { data, error } = await supabase
+      .from('talents')
+      .update(record)
+      .eq('id', talent.dbId)
+      .select('*')
+      .single();
+
+    if (error) {
+      if (uploadedPath) {
+        await supabase.storage.from('talent-photos').remove([uploadedPath]);
+      }
+      toast('Could not save changes: ' + error.message);
+      return false;
+    }
+
+    if (uploadedPath && talent.photoPath) {
+      await supabase.storage.from('talent-photos').remove([talent.photoPath]);
+    }
+
+    const mappedTalent = await mapTalentWithPhoto(data);
+    setTalents(current =>
+      current.map(item => item.dbId === talent.dbId ? mappedTalent : item)
+    );
+    toast('Talent details updated successfully.');
+    return true;
+  };
+
   const signOut = async () => {
     if (supabase) {
       const { error } = await supabase.auth.signOut();
@@ -423,6 +519,7 @@ setTalents(current =>
         id={sub}
         talents={talents}
         setStatus={setStatus}
+        onUpdate={updateTalent}
         role={role}
       />
     );
