@@ -15,7 +15,8 @@ This project contains the React + Vite frontend for TSI Portal. The live applica
 - Staff directory, invitations, role changes, suspension and reactivation.
 - Management reports, CSV exports and print-to-PDF.
 - Activity log and organisation settings.
-- Personal security settings for registering, listing and removing passkeys.
+- Personal security settings for password updates, passkey registration, listing and removal.
+- Password-reset email requests with a secure recovery-session password update.
 - Responsive navigation and light/dark styling.
 
 ## Technology
@@ -33,7 +34,7 @@ There is no public staff sign-up screen. Accounts are created by an authorised S
 
 Roles are `Staff`, `Admin` and `Super Admin`. UI navigation is role-aware, but database and Edge Function permissions are enforced independently by trusted server-side checks and RLS policies.
 
-Users sign in with their account password. They may also register a passkey from **My security** and use the authenticator supported by their device, such as Face ID, fingerprint, Windows Hello, a device PIN or a password manager. Supabase passkey support is currently experimental; test it on the exact production origin and supported devices before relying on it operationally.
+Users sign in with their account password. They can request a password-reset link from the sign-in screen and set or change a password from **My security**. They may also register a passkey from **My security** and use the authenticator supported by their device, such as Face ID, fingerprint, Windows Hello, a device PIN or a password manager. Supabase passkey support is currently experimental; test it on the exact production origin and supported devices before relying on it operationally.
 
 ## Local development
 
@@ -55,7 +56,7 @@ Never place a Supabase service-role or secret key in a `VITE_*` variable or brow
 
 ## Deployment
 
-The Vite production build is written to `dist/`. The repository includes a Wrangler static-assets configuration. The production hosting project must have the following build settings:
+The Vite production build is written to `dist/`. The repository includes a Wrangler static-assets configuration. The production hosting project must have the following build settings. The production origin must also be present in Supabase Auth's allowed redirect URLs so password-reset links return to the portal:
 
 - Build command: `npm run build`
 - Build output directory: `dist`
