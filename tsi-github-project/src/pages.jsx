@@ -16,7 +16,7 @@ return <div className="login"><div className="hero"><h1>TSI Portal</h1><p>Talent
 
 export function Dashboard({talents}){const by=TYPES.map(t=>({l:t,v:cnt(talents,x=>x.type===t)}));
 return <>
-<div className="grid4"><Stat icon="Users" label="Total talents" value={talents.length} delta="+8 this month"/><Stat icon="Clock" label="Pending approval" value={cnt(talents,t=>t.status==='Pending')} delta="Needs review"/><Stat icon="BadgeCheck" label="Approved" value={cnt(talents,t=>t.status==='Approved')}/><Stat icon="ClipboardCheck" label="Assessments" value={assessments.length}/></div>
+<div className="grid4"><Stat icon="Users" label="Total talents" value={talents.length} /><Stat icon="Clock" label="Pending approval" value={cnt(talents,t=>t.status==='Pending')} delta="Needs review"/><Stat icon="BadgeCheck" label="Approved" value={cnt(talents,t=>t.status==='Approved')}/><Stat icon="ClipboardCheck" label="Assessments" value={assessments.length}/></div>
 <div className="grid2"><Card title="Registrations by month"><Bars data={monthly}/></Card><Card title="Talent by category"><Donut data={by}/></Card></div>
 <div className="grid2"><Card title="Recent registrations" action={<a href="#/talents">View all</a>}><Table cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]} rows={talents.slice(0,5)} onRow={r=>go('/talent/'+r.id)}/></Card>
 <Card title="Latest activity"><ul className="feed">{logs.slice(0,6).map(l=><li key={l.id}><b>{l.user}</b> {l.action.toLowerCase()} <em>{l.target}</em><small>{l.time}</small></li>)}</ul></Card></div></>}
@@ -228,8 +228,12 @@ export function Register({type,onAdd,toast}) {
 
 
 
-export function Profile({id,talents,setStatus,role}) {
+export function Profile({id,talents,setStatus,role,onUpdate}) {
   const t = talents.find(x => x.id === id);
+  const [editing,setEditing] = useState(false);
+  const [form,setForm] = useState({});
+  const [photo,setPhoto] = useState(null);
+  const [saving,setSaving] = useState(false);
 
   if (!t) {
     return (
@@ -239,76 +243,231 @@ export function Profile({id,talents,setStatus,role}) {
     );
   }
 
-  const can = role !== 'Staff';
+  const canManage = role === 'Admin' || role === 'Super Admin';
+  const canApprove = role !== 'Staff';
   const as = assessments.filter(a => a.talent === t.name);
 
+  const startEdit = () => {
+    setForm({
+      fullName:t.name || '',
+      stageName:t.stageName || '',
+      dateOfBirth:t.dateOfBirth || '',
+      gender:t.gender || '',
+      nationality:t.nationality || '',
+      district:t.district || '',
+      city:t.city || '',
+      address:t.address || '',
+      phone:t.phone || '',
+      email:t.email || '',
+      skill:t.skill || '',
+      experience:String(t.experience ?? 0),
+      portfolio:t.portfolio || '',
+      notes:t.notes || '',
+      guardianName:t.guardianName || '',
+      guardianRelationship:t.guardianRelationship || '',
+      guardianPhone:t.guardianPhone || '',
+      guardianEmail:t.guardianEmail || '',
+      guardianConsent:Boolean(t.guardianConsent),
+      emergencyName:t.emergencyName || '',
+      emergencyPhone:t.emergencyPhone || '',
+      idType:t.idType || '',
+      idReference:t.idReference || ''
+    });
+    setPhoto(null);
+    setEditing(true);
+  };
+
+  const change = key => event => setForm(current => ({
+    ...current,
+    [key]:event.target.type === 'checkbox' ? event.target.checked : event.target.value
+  }));
+
+  const submitEdit = async event => {
+    event.preventDefault();
+    if (!form.fullName.trim()) return alert('Enter the talent’s legal full name.');
+    if (!form.dateOfBirth) return alert('Enter the talent’s date of birth.');
+    if (photo && !['image/jpeg','image/png','image/webp'].includes(photo.type)) {
+      return alert('Use a JPG, PNG or WebP photo.');
+    }
+    if (photo && photo.size > 5 * 1024 * 1024) {
+      return alert('Photo must be 5 MB or smaller.');
+    }
+
+    setSaving(true);
+    const saved = await onUpdate(t.id,form,photo);
+    setSaving(false);
+    if (saved) setEditing(false);
+  };
+
   return (
-    <div className="grid2">
-      <Card title={t.name} cls="prof">
-        {t.photoUrl ? (
-          <img src={t.photoUrl} alt={t.name} className="avatar" />
-        ) : (
-          <div className="avatar">
-            {t.name.split(' ').map(w => w[0]).join('')}
-          </div>
-        )}
-
-        <p className="muted">{t.type} · {t.id}</p>
-        <Badge v={t.status} />
-
-        {can && t.status === 'Pending' && (
-          <div className="actions">
-            <button
-              className="ghost danger"
-              onClick={() => setStatus(t.id,'Rejected')}
-            >
-              Reject
-            </button>
-            <button
-              className="primary"
-              onClick={() => setStatus(t.id,'Approved')}
-            >
-              Approve
-            </button>
-          </div>
-        )}
-      </Card>
-
-      <Card title="Details">
-        <dl>
-          {[
-            ['Specialty',t.skill],
-            ['Age',t.age],
-            ['City',t.city],
-            ['Phone',t.phone],
-            ['Email',t.email],
-            ['Experience',t.experience+' years'],
-            ['Registered',t.joined],
-            ['Latest score',t.score || 'Not assessed']
-          ].map(([k,v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
+    <>
+      <div className="grid2">
+        <Card
+          title={t.name}
+          cls="prof"
+          action={canManage ? <button className="ghost" onClick={startEdit}><I n="Pencil"/> Edit</button> : null}
+        >
+          {t.photoUrl ? (
+            <img src={t.photoUrl} alt={t.name} className="avatar" />
+          ) : (
+            <div className="avatar">
+              {t.name.split(' ').map(w => w[0]).join('')}
             </div>
-          ))}
-        </dl>
-      </Card>
+          )}
 
-      <Card title="Assessment history" cls="span2">
-        <Table
-          rows={as}
-          cols={[
-            {k:'id',h:'ID'},
-            {k:'date',h:'Date'},
-            {k:'assessor',h:'Assessor'},
-            {k:'score',h:'Score'},
-            {k:'result',h:'Result',r:r => <Badge v={r.result}/>}
-          ]}
-        />
-      </Card>
-    </div>
+          <p className="muted">{t.type} · {t.id}</p>
+          <Badge v={t.status} />
+
+          {canApprove && t.status === 'Pending' && (
+            <div className="actions">
+              <button
+                className="ghost danger"
+                onClick={() => setStatus(t.id,'Rejected')}
+              >
+                Reject
+              </button>
+              <button
+                className="primary"
+                onClick={() => setStatus(t.id,'Approved')}
+              >
+                Approve
+              </button>
+            </div>
+          )}
+        </Card>
+
+        <Card title="Details">
+          <dl>
+            {[
+              ['Specialty',t.skill],
+              ['Age',t.age],
+              ['City',t.city],
+              ['Phone',t.phone],
+              ['Email',t.email],
+              ['Experience',t.experience+' years'],
+              ['Registered',t.joined],
+              ['Latest score',t.score || 'Not assessed']
+            ].map(([k,v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+
+        <Card title="Assessment history" cls="span2">
+          <Table
+            rows={as}
+            cols={[
+              {k:'id',h:'ID'},
+              {k:'date',h:'Date'},
+              {k:'assessor',h:'Assessor'},
+              {k:'score',h:'Score'},
+              {k:'result',h:'Result',r:r => <Badge v={r.result}/>}
+            ]}
+          />
+        </Card>
+      </div>
+
+      {editing && (
+        <Modal title={'Edit talent — '+t.name} onClose={()=>!saving && setEditing(false)} wide>
+          <form className="form edit-form" onSubmit={submitEdit}>
+            <h3 className="span2">Talent identity</h3>
+            <Field label="Legal full name">
+              <input required value={form.fullName} onChange={change('fullName')}/>
+            </Field>
+            <Field label="Stage / professional name">
+              <input value={form.stageName} onChange={change('stageName')}/>
+            </Field>
+            <Field label="Date of birth">
+              <input type="date" value={form.dateOfBirth} onChange={change('dateOfBirth')}/>
+            </Field>
+            <Field label="Gender">
+              <select value={form.gender} onChange={change('gender')}>
+                <option value="">Select</option><option>Female</option><option>Male</option><option>Prefer not to say</option>
+              </select>
+            </Field>
+            <Field label="Nationality">
+              <input value={form.nationality} onChange={change('nationality')}/>
+            </Field>
+            <Field label="District">
+              <input value={form.district} onChange={change('district')}/>
+            </Field>
+            <Field label="City / town">
+              <input value={form.city} onChange={change('city')}/>
+            </Field>
+            <Field label="Physical address">
+              <input value={form.address} onChange={change('address')}/>
+            </Field>
+
+            <h3 className="span2">Contact and professional details</h3>
+            <Field label="Phone">
+              <input value={form.phone} onChange={change('phone')}/>
+            </Field>
+            <Field label="Email">
+              <input type="email" value={form.email} onChange={change('email')}/>
+            </Field>
+            <Field label="Specialty / skill">
+              <input value={form.skill} onChange={change('skill')}/>
+            </Field>
+            <Field label="Years of experience">
+              <input type="number" min="0" value={form.experience} onChange={change('experience')}/>
+            </Field>
+            <Field label="Portfolio link">
+              <input type="url" value={form.portfolio} onChange={change('portfolio')}/>
+            </Field>
+            <Field label="Replace talent photo (JPG, PNG or WebP, max 5 MB)">
+              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0] || null)}/>
+            </Field>
+            <Field label="Additional notes">
+              <textarea rows="3" value={form.notes} onChange={change('notes')}/>
+            </Field>
+
+            <h3 className="span2">Parent / guardian details</h3>
+            <Field label="Guardian full name">
+              <input value={form.guardianName} onChange={change('guardianName')}/>
+            </Field>
+            <Field label="Relationship">
+              <input value={form.guardianRelationship} onChange={change('guardianRelationship')}/>
+            </Field>
+            <Field label="Guardian phone">
+              <input value={form.guardianPhone} onChange={change('guardianPhone')}/>
+            </Field>
+            <Field label="Guardian email">
+              <input type="email" value={form.guardianEmail} onChange={change('guardianEmail')}/>
+            </Field>
+            <label className="field span2">
+              <span><input type="checkbox" checked={form.guardianConsent} onChange={change('guardianConsent')}/> Parent / guardian consent obtained</span>
+            </label>
+
+            <h3 className="span2">Emergency and identification details</h3>
+            <Field label="Emergency contact name">
+              <input value={form.emergencyName} onChange={change('emergencyName')}/>
+            </Field>
+            <Field label="Emergency contact phone">
+              <input value={form.emergencyPhone} onChange={change('emergencyPhone')}/>
+            </Field>
+            <Field label="Identification document type">
+              <select value={form.idType} onChange={change('idType')}>
+                <option value="">Select / not provided</option><option>National ID</option><option>Passport</option><option>Birth certificate</option><option>Other</option>
+              </select>
+            </Field>
+            <Field label="Identification reference">
+              <input value={form.idReference} onChange={change('idReference')}/>
+            </Field>
+            <div className="actions span2">
+              <button type="button" className="ghost" disabled={saving} onClick={()=>setEditing(false)}>Cancel</button>
+              <button className="primary" disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
   );
 }
+
+
 
 
 export function Approvals({talents,setStatus,role}){const rows=talents.filter(t=>t.status==='Pending');
@@ -332,6 +491,6 @@ export function Logs(){const[q,setQ]=useState('');const rows=logs.filter(l=>(l.u
 return <Card title="Activity logs"><div className="toolbar"><div className="search"><I n="Search"/><input placeholder="Filter by user, action or ID" value={q} onChange={e=>setQ(e.target.value)}/></div></div><Table rows={rows} cols={[{k:'time',h:'Time'},{k:'user',h:'User'},{k:'action',h:'Action'},{k:'target',h:'Record'}]}/></Card>}
 
 export function Settings({toast}){const[o,setO]=useState({email:true,approve:true,twofa:false,logs:true});const tg=k=>setO({...o,[k]:!o[k]});
-return <div className="grid2"><Card title="Organisation"><form className="stack" onSubmit={e=>{e.preventDefault();toast('Settings saved (mock)')}}><Field label="Organisation name"><input defaultValue="TSI"/></Field><Field label="Contact email"><input defaultValue="admin@tsi.example"/></Field><Field label="Time zone"><select><option>Africa/Kampala (EAT)</option></select></Field><button className="primary">Save changes</button></form></Card>
+return <div className="grid2"><Card title="Organisation"><form className="stack" onSubmit={e=>{e.preventDefault();toast('Settings are not connected to the database yet.')}}><Field label="Organisation name"><input defaultValue="TSI"/></Field><Field label="Contact email"><input defaultValue=""/></Field><Field label="Time zone"><select><option>Africa/Kampala (EAT)</option></select></Field><button className="primary">Save changes</button></form></Card>
 <Card title="Preferences">{[['email','Email notifications'],['approve','Notify me of new approvals'],['twofa','Require two-factor sign-in'],['logs','Keep activity logs for 12 months']].map(([k,l])=><label className="switch" key={k}><span>{l}</span><input type="checkbox" checked={o[k]} onChange={()=>tg(k)}/></label>)}</Card>
-<Card title="Backend connection" cls="span2"><p className="muted">Supabase authentication is connected by environment variables. Talent, approval, assessment, staff and report data still use local preview data until the existing database schema is mapped.</p></Card></div>}
+<Card title="Backend connection" cls="span2"><p className="muted">Talent registrations, profiles and approval status are connected to Supabase. Assessments, staff management, activity logs and organisation settings are not connected yet.</p></Card></div>}
