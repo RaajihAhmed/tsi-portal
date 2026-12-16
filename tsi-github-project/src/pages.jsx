@@ -627,7 +627,7 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
       <Field label="Full name"><input required value={form.fullName} onChange={e=>setForm({...form,fullName:e.target.value})}/></Field>
       <Field label="Work email"><input type="email" required value={form.email} onChange={e=>setForm({...form,email:e.target.value})}/></Field>
       <Field label="Access role"><select value={form.role} onChange={e=>setForm({...form,role:e.target.value})}><option>Staff</option><option>Admin</option></select></Field>
-      <p className="muted">An invitation email will be sent. Super Admin access cannot be granted from this form.</p>
+      <p className="muted">New users receive an invitation email. If this email already has a TSI account, that account will be added to the staff directory and can sign in normally. Super Admin access cannot be granted from this form.</p>
       <button className="primary" disabled={saving}>{saving?'Sending invitation…':'Send secure invitation'}</button>
     </form></Modal>}
   </>;
