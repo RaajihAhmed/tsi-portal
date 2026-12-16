@@ -18,7 +18,7 @@ export function Dashboard({talents}){const by=TYPES.map(t=>({l:t,v:cnt(talents,x
 return <>
 <div className="grid4"><Stat icon="Users" label="Total talents" value={talents.length} delta="+8 this month"/><Stat icon="Clock" label="Pending approval" value={cnt(talents,t=>t.status==='Pending')} delta="Needs review"/><Stat icon="BadgeCheck" label="Approved" value={cnt(talents,t=>t.status==='Approved')}/><Stat icon="ClipboardCheck" label="Assessments" value={assessments.length}/></div>
 <div className="grid2"><Card title="Registrations by month"><Bars data={monthly}/></Card><Card title="Talent by category"><Donut data={by}/></Card></div>
-<div className="grid2"><Card title="Recent registrations" action={<a href="#/talents">View all</a>}><Table cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]} rows={talents.slice(-5).reverse()} onRow={r=>go('/talent/'+r.id)}/></Card>
+<div className="grid2"><Card title="Recent registrations" action={<a href="#/talents">View all</a>}><Table cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]} rows={talents.slice(0,5)} onRow={r=>go('/talent/'+r.id)}/></Card>
 <Card title="Latest activity"><ul className="feed">{logs.slice(0,6).map(l=><li key={l.id}><b>{l.user}</b> {l.action.toLowerCase()} <em>{l.target}</em><small>{l.time}</small></li>)}</ul></Card></div></>}
 
 export function TalentList({talents,type}){const[q,setQ]=useState('');const[s,setS]=useState('All');
@@ -244,7 +244,7 @@ export function Profile({id,talents,setStatus,role}) {
 
   return (
     <div className="grid2">
-      <Card title={t.name}>
+      <Card title={t.name} cls="prof">
         {t.photoUrl ? (
           <img src={t.photoUrl} alt={t.name} className="avatar" />
         ) : (
