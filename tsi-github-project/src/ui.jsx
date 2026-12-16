@@ -1,9 +1,28 @@
-import {useState} from 'react';
+import {Component,useState} from 'react';
 import * as L from 'lucide-react';
 export const I=({n,s=18})=>{const C=L[n]||L.Circle;return <C size={s}/>};
 export const Card=({title,action,children,cls=''})=><section className={'card '+cls}>{(title||action)&&<header><h3>{title}</h3>{action}</header>}{children}</section>;
 export const Stat=({icon,label,value,delta})=><div className="card stat"><span className="ic"><I n={icon}/></span><div><p>{label}</p><b>{value}</b>{delta&&<small>{delta}</small>}</div></div>;
-export const Badge=({v})=><span className={'badge '+v.toLowerCase().replace(/ /g,'')}>{v}</span>;
+export const Badge=({v})=>{const label=String(v??'Unknown');return <span className={'badge '+label.toLowerCase().replace(/[^a-z0-9]+/g,'')}>{label}</span>;};
+export class PageErrorBoundary extends Component {
+  state = { error: null };
+  static getDerivedStateFromError(error) { return { error }; }
+  componentDidCatch(error, info) { console.error('TSI Portal page render error:', error, info); }
+  render() {
+    if (this.state.error) {
+      return <section className="card" role="alert">
+        <h2>This section could not be displayed</h2>
+        <p className="muted">The rest of TSI Portal is protected. Return to the dashboard or open another section.</p>
+        <details><summary>Technical details</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{String(this.state.error?.message||this.state.error)}</pre></details>
+        <div className="actions">
+          <button className="ghost" onClick={()=>{this.setState({error:null});window.location.hash='/dashboard';}}>Return to dashboard</button>
+          <button className="primary" onClick={()=>window.location.reload()}>Reload portal</button>
+        </div>
+      </section>;
+    }
+    return this.props.children;
+  }
+}
 export const Modal=({title,onClose,children,wide=false})=><div className="overlay" onClick={onClose}><div className={"modal"+(wide?" wide":"")} onClick={e=>e.stopPropagation()}><header><h3>{title}</h3><button className="ghost" aria-label="Close" onClick={onClose}><I n="X"/></button></header>{children}</div></div>;
 export const Field=({label,error,children})=><label className="field"><span>{label}</span>{children}{error&&<em>{error}</em>}</label>;
 export function Table({cols,rows,onRow}){const[p,setP]=useState(0);const n=8,pages=Math.max(1,Math.ceil(rows.length/n)),c=Math.min(p,pages-1),v=rows.slice(c*n,c*n+n);
