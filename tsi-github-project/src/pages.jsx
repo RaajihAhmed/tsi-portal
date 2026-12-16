@@ -27,7 +27,6 @@ return <Card title={type?type+'s':'All talents'} action={<button className="prim
 <div className="toolbar"><div className="search"><I n="Search"/><input placeholder="Search by name, ID or city" value={q} onChange={e=>setQ(e.target.value)}/></div><select value={s} onChange={e=>setS(e.target.value)}>{['All','Approved','Pending','Rejected'].map(x=><option key={x}>{x}</option>)}</select></div>
 <Table rows={rows} onRow={r=>go('/talent/'+r.id)} cols={[{k:'id',h:'ID'},{k:'name',h:'Name'},...(type?[]:[{k:'type',h:'Category'}]),{k:'skill',h:'Specialty'},{k:'city',h:'City'},{k:'score',h:'Score'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]}/></Card>}
 
-export function Register
 export function Register({type,onAdd,toast}) {
   const [f,setF]=useState({
     name:'',stageName:'',dateOfBirth:'',gender:'',nationality:'',
@@ -228,16 +227,89 @@ export function Register({type,onAdd,toast}) {
 }
 
 
-export function Profile({id,talents,setStatus,role}){const t=talents.find(x=>x.id===id);if(!t)return <Card title="Talent not found"><a href="#/talents">Back to talents</a></Card>;
-const can=role!=='Staff';const as=assessments.filter(a=>a.talent===t.name);
-{t.photoUrl ? (
-  <img src={t.photoUrl} alt={t.name} className="avatar" />
-) : (
-  <div className="avatar">{t.name.split(' ').map(w=>w[0]).join('')}</div>
-)}
-{can&&t.status==='Pending'&&<div className="actions"><button className="ghost danger" onClick={()=>setStatus(t.id,'Rejected')}>Reject</button><button className="primary" onClick={()=>setStatus(t.id,'Approved')}>Approve</button></div>}</Card>
-<Card title="Details"><dl>{[['Specialty',t.skill],['Age',t.age],['City',t.city],['Phone',t.phone],['Email',t.email],['Experience',t.experience+' years'],['Registered',t.joined],['Latest score',t.score||'Not assessed']].map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></Card>
-<Card title="Assessment history" cls="span2"><Table rows={as} cols={[{k:'id',h:'ID'},{k:'date',h:'Date'},{k:'assessor',h:'Assessor'},{k:'score',h:'Score'},{k:'result',h:'Result',r:r=><Badge v={r.result}/>}]}/></Card></div>}
+
+export function Profile({id,talents,setStatus,role}) {
+  const t = talents.find(x => x.id === id);
+
+  if (!t) {
+    return (
+      <Card title="Talent not found">
+        <a href="#/talents">Back to talents</a>
+      </Card>
+    );
+  }
+
+  const can = role !== 'Staff';
+  const as = assessments.filter(a => a.talent === t.name);
+
+  return (
+    <div className="grid2">
+      <Card title={t.name}>
+        {t.photoUrl ? (
+          <img src={t.photoUrl} alt={t.name} className="avatar" />
+        ) : (
+          <div className="avatar">
+            {t.name.split(' ').map(w => w[0]).join('')}
+          </div>
+        )}
+
+        <p className="muted">{t.type} · {t.id}</p>
+        <Badge v={t.status} />
+
+        {can && t.status === 'Pending' && (
+          <div className="actions">
+            <button
+              className="ghost danger"
+              onClick={() => setStatus(t.id,'Rejected')}
+            >
+              Reject
+            </button>
+            <button
+              className="primary"
+              onClick={() => setStatus(t.id,'Approved')}
+            >
+              Approve
+            </button>
+          </div>
+        )}
+      </Card>
+
+      <Card title="Details">
+        <dl>
+          {[
+            ['Specialty',t.skill],
+            ['Age',t.age],
+            ['City',t.city],
+            ['Phone',t.phone],
+            ['Email',t.email],
+            ['Experience',t.experience+' years'],
+            ['Registered',t.joined],
+            ['Latest score',t.score || 'Not assessed']
+          ].map(([k,v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+
+      <Card title="Assessment history" cls="span2">
+        <Table
+          rows={as}
+          cols={[
+            {k:'id',h:'ID'},
+            {k:'date',h:'Date'},
+            {k:'assessor',h:'Assessor'},
+            {k:'score',h:'Score'},
+            {k:'result',h:'Result',r:r => <Badge v={r.result}/>}
+          ]}
+        />
+      </Card>
+    </div>
+  );
+}
+
 
 export function Approvals({talents,setStatus,role}){const rows=talents.filter(t=>t.status==='Pending');
 return <Card title={'Approval queue ('+rows.length+')'}>{role==='Staff'&&<p className="muted">Staff can view the queue. Admins make the decision.</p>}<Table rows={rows} onRow={r=>go('/talent/'+r.id)} cols={[{k:'name',h:'Name'},{k:'type',h:'Category'},{k:'joined',h:'Submitted'},{k:'a',h:'Decision',r:r=>role==='Staff'?'-':<span className="actions" onClick={e=>e.stopPropagation()}><button className="ghost danger" onClick={()=>setStatus(r.id,'Rejected')}>Reject</button><button className="primary" onClick={()=>setStatus(r.id,'Approved')}>Approve</button></span>}]}/></Card>}
