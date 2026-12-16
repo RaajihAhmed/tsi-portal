@@ -468,45 +468,42 @@ setTalents(current => [mappedTalent, ...current]);
   return true;
 };
 
-  // Update approval status in Supabase.
+  // Record approval decisions and update the talent in one database transaction.
   const setStatus = async (id, status) => {
-    if (!supabase || !user) return;
+    if (!supabase || !user) return false;
 
-    const talent = talents.find(t => t.id === id);
-
+    const talent = talents.find(item => item.id === id);
     if (!talent?.dbId) {
       toast('Could not identify this database record.');
-      return;
+      return false;
     }
 
-    const update = { status };
-
-    if (status === 'Approved') {
-      update.approved_by = user.id;
-      update.approved_at = new Date().toISOString();
-    } else {
-      update.approved_by = null;
-      update.approved_at = null;
+    if (!['Approved', 'Rejected'].includes(status)) {
+      toast('Choose a valid approval decision.');
+      return false;
     }
 
-    const { data, error } = await supabase
-      .from('talents')
-      .update(update)
-      .eq('id', talent.dbId)
-      .select('*')
-      .single();
+    const { data, error } = await supabase.rpc('record_talent_decision', {
+      p_talent_id: talent.dbId,
+      p_decision: status,
+      p_notes: null
+    });
 
     if (error) {
-      toast('Update failed: ' + error.message);
-      return;
+      toast('Decision could not be saved: ' + error.message);
+      return false;
     }
 
     const mappedTalent = await mapTalentWithPhoto(data);
-setTalents(current =>
-  current.map(t => t.dbId === talent.dbId ? mappedTalent : t)
-);
-
-    toast('Talent status updated.');
+    setTalents(current =>
+      current.map(item => item.dbId === talent.dbId ? mappedTalent : item)
+    );
+    await writeActivity('Talent ' + status.toLowerCase(), 'Talent', talent.dbId, {
+      talent_code: talent.id,
+      decision: status
+    });
+    toast('Talent ' + status.toLowerCase() + ' successfully. Decision history recorded.');
+    return true;
   };
 
   // Update talent details and optional photo in Supabase.
