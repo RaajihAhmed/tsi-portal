@@ -39,13 +39,31 @@ function mapTalent(row) {
     dbId: row.id,
     id: row.talent_code || row.id,
     name: row.full_name || '',
+    stageName: row.stage_name || '',
     type: row.talent_type || '',
     skill: row.specialty || '',
     age: row.age ?? '',
+    dateOfBirth: row.date_of_birth || '',
+    gender: row.gender || '',
+    nationality: row.nationality || '',
+    district: row.district || '',
+    address: row.physical_address || '',
+    photoPath: row.photo_path || '',
     city: row.city || '',
     phone: row.phone || '',
     email: row.email || '',
     experience: row.experience_years ?? 0,
+    portfolio: row.portfolio_url || '',
+    notes: row.notes || '',
+    guardianName: row.guardian_full_name || '',
+    guardianRelationship: row.guardian_relationship || '',
+    guardianPhone: row.guardian_phone || '',
+    guardianEmail: row.guardian_email || '',
+    guardianConsent: row.guardian_consent || false,
+    emergencyName: row.emergency_contact_name || '',
+    emergencyPhone: row.emergency_contact_phone || '',
+    idType: row.identification_type || '',
+    idReference: row.identification_reference || '',
     score: row.assessment_score ?? 0,
     status: row.status || 'Pending',
     joined: row.created_at
@@ -53,6 +71,7 @@ function mapTalent(row) {
       : ''
   };
 }
+
 
 function AuthScreen() {
   const [email, setEmail] = useState('');
