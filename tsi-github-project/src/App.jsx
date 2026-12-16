@@ -111,6 +111,34 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+
+  const requestPasswordReset = async () => {
+    setError('');
+    setNotice('');
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Password recovery is unavailable because the portal is not connected to Supabase.');
+      return;
+    }
+    if (!email.trim()) {
+      setError('Enter your work email first, then request a reset link.');
+      return;
+    }
+    setResetBusy(true);
+    try {
+      const { error: resetError } = await supabase.auth.resetPasswordForEmail(
+        email.trim().toLowerCase(),
+        { redirectTo: window.location.origin }
+      );
+      if (resetError) setError(resetError.message);
+      else setNotice('If this account exists, a password-reset link has been sent. Check your inbox and spam folder.');
+    } catch (resetError) {
+      setError(resetError instanceof Error ? resetError.message : 'Could not request a password reset.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
 
   const signInWithPasskey = async () => {
     setError('');
@@ -193,17 +221,24 @@ function AuthScreen() {
         <button className="primary" disabled={busy || passkeyBusy}>
           {busy ? 'Signing in…' : 'Sign in with password'}
         </button>
-        <button type="button" className="ghost" style={{width:'100%',marginTop:10}} disabled={busy || passkeyBusy} onClick={signInWithPasskey}>
+        <button type="button" className="ghost" style={{width:'100%',marginTop:10}} disabled={busy || passkeyBusy || resetBusy} onClick={signInWithPasskey}>
           {passkeyBusy ? 'Waiting for your device…' : 'Sign in with Face ID / fingerprint / passkey'}
         </button>
+        <button type="button" className="ghost" style={{width:'100%',marginTop:8}} disabled={busy || passkeyBusy || resetBusy} onClick={requestPasswordReset}>
+          {resetBusy ? 'Sending reset link…' : 'Forgot password? Send reset link'}
+        </button>
+        {notice && <p className="success" role="status">{notice}</p>}
         <p className="muted" style={{fontSize:12,marginTop:10}}>Biometric sign-in appears after you register a passkey on this device.</p>
       </form>
     </div>
   );
 }
 
-function SecurityPage({ user }) {
+function SecurityPage({ user, onPasswordUpdated }) {
   const [passkeys, setPasskeys] = useState([]);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordBusy, setPasswordBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -244,6 +279,33 @@ function SecurityPage({ user }) {
     } finally { setBusy(false); }
   };
 
+  const savePassword = async (event) => {
+    event.preventDefault();
+    setError(''); setMessage('');
+    if (newPassword.length < 8) {
+      setError('Use a password with at least 8 characters.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('The password confirmation does not match.');
+      return;
+    }
+    setPasswordBusy(true);
+    try {
+      const { error: passwordError } = await supabase.auth.updateUser({ password: newPassword });
+      if (passwordError) setError(passwordError.message);
+      else {
+        setMessage('Your password has been updated successfully.');
+        setNewPassword(''); setConfirmPassword('');
+        if (onPasswordUpdated) onPasswordUpdated();
+      }
+    } catch (passwordError) {
+      setError(passwordError instanceof Error ? passwordError.message : 'Could not update your password.');
+    } finally {
+      setPasswordBusy(false);
+    }
+  };
+
   const removePasskey = async (id) => {
     if (!window.confirm('Remove this passkey from your TSI account?')) return;
     setBusy(true); setError(''); setMessage('');
@@ -259,6 +321,15 @@ function SecurityPage({ user }) {
   };
 
   return <div className="grid2">
+    <section className="card">
+      <h3>Password</h3>
+      <p className="muted">Set or change the password for this staff account. This is especially useful after accepting an administrator invitation or using a password-reset link.</p>
+      <form className="stack" onSubmit={savePassword}>
+        <label className="field"><span>New password</span><input type="password" autoComplete="new-password" minLength={8} required value={newPassword} onChange={event=>setNewPassword(event.target.value)}/></label>
+        <label className="field"><span>Confirm new password</span><input type="password" autoComplete="new-password" minLength={8} required value={confirmPassword} onChange={event=>setConfirmPassword(event.target.value)}/></label>
+        <button className="primary" disabled={passwordBusy}>{passwordBusy?'Updating password…':'Update password'}</button>
+      </form>
+    </section>
     <section className="card">
       <h3>Sign-in methods</h3>
       <p className="muted">Your account keeps its own password. You can also register a passkey so this device can verify you using the biometric or screen-lock method it supports, such as Face ID, fingerprint, or Windows Hello.</p>
@@ -283,6 +354,7 @@ function SecurityPage({ user }) {
 export default function App() {
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
   const [talents, setTalents] = useState([]);
   const [assessments, setAssessments] = useState([]);
   const [approvalHistory, setApprovalHistory] = useState([]);
@@ -403,8 +475,13 @@ export default function App() {
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
+      (event, session) => {
         setUser(session?.user ?? null);
+        if (event === 'PASSWORD_RECOVERY') {
+          setPasswordRecovery(true);
+          window.location.hash = '/security';
+        }
+        if (event === 'SIGNED_OUT') setPasswordRecovery(false);
         setAuthLoading(false);
       }
     );
@@ -857,8 +934,8 @@ setTalents(current => [mappedTalent, ...current]);
     page = <P.Reports talents={talents} assessments={assessments} toast={toast} />;
   } else if (section === 'logs') {
     page = <P.Logs logs={activityLogs} />;
-  } else if (section === 'security') {
-    page = <SecurityPage user={user} />;
+  } else if (section === 'security' || passwordRecovery) {
+    page = <SecurityPage user={user} onPasswordUpdated={() => setPasswordRecovery(false)} />;
   } else if (section === 'settings') {
     page = <P.Settings settings={organizationSettings} onSave={saveOrganizationSettings} role={role} />;
   } else {
