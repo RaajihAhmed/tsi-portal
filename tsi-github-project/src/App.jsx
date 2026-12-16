@@ -1,6 +1,6 @@
 
 import { useState, useEffect } from 'react';
-import { I } from './ui.jsx';
+import { I, PageErrorBoundary } from './ui.jsx';
 import * as P from './pages.jsx';
 import { supabase, isSupabaseConfigured } from './supabase.js';
 
@@ -775,7 +775,7 @@ setTalents(current => [mappedTalent, ...current]);
           <p className="muted">Loading talent records from Supabase…</p>
         )}
 
-        <main>{page}</main>
+        <PageErrorBoundary key={h}><main>{page}</main></PageErrorBoundary>
       </div>
 
       {msg && <div className="toast" role="status">{msg}</div>}
