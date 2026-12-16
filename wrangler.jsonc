@@ -4,6 +4,6 @@
   "name": "tsi-portal",
   "compatibility_date": "2026-12-15",
   "assets": {
-    "directory": "./dist"
+    "directory": "./tsi-github-project/dist"
   }
 }
