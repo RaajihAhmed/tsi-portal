@@ -105,6 +105,10 @@ function AuthScreen() {
 
   const signInWithPasskey = async () => {
     setError('');
+    if (!isSupabaseConfigured || !supabase) {
+      setError('Secure sign-in is unavailable because the portal is not connected to Supabase.');
+      return;
+    }
     setPasskeyBusy(true);
     try {
       const { error: passkeyError } = await supabase.auth.signInWithPasskey();
@@ -253,6 +257,7 @@ function SecurityPage({ user }) {
 
 export default function App() {
   const [user, setUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [talents, setTalents] = useState([]);
   const [assessments, setAssessments] = useState([]);
   const [approvalHistory, setApprovalHistory] = useState([]);
@@ -349,7 +354,10 @@ export default function App() {
 
   // Restore the real Supabase login session.
   useEffect(() => {
-    if (!supabase) return;
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
 
     let alive = true;
 
@@ -357,11 +365,17 @@ export default function App() {
       if (!alive) return;
       if (error) toast(error.message);
       setUser(data.session?.user ?? null);
+      setAuthLoading(false);
+    }).catch((error) => {
+      if (!alive) return;
+      toast('Could not restore your secure session: ' + (error instanceof Error ? error.message : 'Please try again.'));
+      setAuthLoading(false);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         setUser(session?.user ?? null);
+        setAuthLoading(false);
       }
     );
 
@@ -583,6 +597,11 @@ const addTalent = async (talent) => {
 
   const mappedTalent = await mapTalentWithPhoto(data);
 setTalents(current => [mappedTalent, ...current]);
+  await writeActivity('Registered talent', 'Talent', data.id, {
+    talent_code: data.talent_code,
+    category: data.talent_type,
+    status: data.status
+  });
   toast('Talent saved successfully.');
   return true;
 };
@@ -726,6 +745,9 @@ setTalents(current => [mappedTalent, ...current]);
     setTalents(current =>
       current.map(item => item.dbId === talent.dbId ? mappedTalent : item)
     );
+    await writeActivity('Updated talent record', 'Talent', talent.dbId, {
+      talent_code: talent.id
+    });
     toast('Talent details updated successfully.');
     return true;
   };
@@ -741,6 +763,7 @@ setTalents(current => [mappedTalent, ...current]);
     setDrawer(false);
   }, [h]);
 
+  if (authLoading) return <div className="login"><div className="hero"><h1>TSI Portal</h1><p>Restoring your secure session…</p></div></div>;
   if (!user) return <AuthScreen />;
 
   const role = roleForUser(user);
