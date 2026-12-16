@@ -205,7 +205,9 @@ export default function App() {
     const loadWorkspace = async () => {
       const [a, p, l, o] = await Promise.all([
         supabase.from('assessments').select('id,talent_id,assessment_type,assessor_id,score,result,notes,assessed_at,created_at,talents(full_name,talent_type)').order('assessed_at', { ascending: false }),
-        roleForUser(user) === 'Super Admin'\n          ? supabase.functions.invoke('admin-staff', { body: { action: 'list' } })\n          : supabase.from('profiles').select('id,full_name,role,is_active,created_at').order('created_at', { ascending: true }),
+        roleForUser(user) === 'Super Admin'
+          ? supabase.functions.invoke('admin-staff', { body: { action: 'list' } })
+          : supabase.from('profiles').select('id,full_name,role,is_active,created_at').order('created_at', { ascending: true }),
         supabase.from('activity_logs').select('id,actor_id,action,target_type,target_id,details,created_at').order('created_at', { ascending: false }).limit(100),
         supabase.from('organization_settings').select('*').eq('id', 1).maybeSingle()
       ]);
