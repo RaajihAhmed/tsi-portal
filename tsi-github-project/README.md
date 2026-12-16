@@ -41,7 +41,7 @@ Users sign in with their account password. They can request a password-reset lin
 Requirements: Node.js 22 or later and npm.
 
 1. Open `tsi-github-project/`.
-2. Install dependencies with `npm install`.
+2. Install the committed, locked dependencies with `npm ci`.
 3. Create a `.env` file with:
 
    ```env
