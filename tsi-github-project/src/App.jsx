@@ -16,7 +16,8 @@ const NAV = [
   ['UserCog', 'Staff', '/staff', 'Admin'],
   ['BarChart3', 'Reports', '/reports'],
   ['ScrollText', 'Activity logs', '/logs', 'Admin'],
-  ['Settings', 'Settings', '/settings', 'Super Admin']
+  ['Settings', 'Settings', '/settings', 'Super Admin'],
+  ['ShieldCheck', 'My security', '/security']
 ];
 
 const RANK = { Staff: 0, Admin: 1, 'Super Admin': 2 };
@@ -100,6 +101,20 @@ function AuthScreen() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+
+  const signInWithPasskey = async () => {
+    setError('');
+    setPasskeyBusy(true);
+    try {
+      const { error: passkeyError } = await supabase.auth.signInWithPasskey();
+      if (passkeyError) setError(passkeyError.message);
+    } catch (passkeyError) {
+      setError(passkeyError instanceof Error ? passkeyError.message : 'Passkey sign-in failed. Try your password.');
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
 
   const submit = async (event) => {
     event.preventDefault();
@@ -162,12 +177,78 @@ function AuthScreen() {
 
         {error && <p className="error" role="alert">{error}</p>}
 
-        <button className="primary" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in securely'}
+        <button className="primary" disabled={busy || passkeyBusy}>
+          {busy ? 'Signing in…' : 'Sign in with password'}
         </button>
+        <button type="button" className="ghost" style={{width:'100%',marginTop:10}} disabled={busy || passkeyBusy} onClick={signInWithPasskey}>
+          {passkeyBusy ? 'Waiting for your device…' : 'Sign in with Face ID / fingerprint / passkey'}
+        </button>
+        <p className="muted" style={{fontSize:12,marginTop:10}}>Biometric sign-in appears after you register a passkey on this device.</p>
       </form>
     </div>
   );
+}
+
+function SecurityPage({ user }) {
+  const [passkeys, setPasskeys] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const refresh = async () => {
+    setLoading(true);
+    const { data, error: listError } = await supabase.auth.passkey.list();
+    if (listError) setError(listError.message);
+    else setPasskeys(Array.isArray(data) ? data : []);
+    setLoading(false);
+  };
+
+  useEffect(() => { refresh(); }, []);
+
+  const addPasskey = async () => {
+    setBusy(true); setError(''); setMessage('');
+    try {
+      const { data, error: registerError } = await supabase.auth.registerPasskey();
+      if (registerError) setError(registerError.message);
+      else {
+        setMessage('Passkey registered on this device. You can now use its available biometric sign-in.');
+        await refresh();
+      }
+    } catch (registerError) {
+      setError(registerError instanceof Error ? registerError.message : 'Could not register a passkey.');
+    } finally { setBusy(false); }
+  };
+
+  const removePasskey = async (id) => {
+    if (!window.confirm('Remove this passkey from your TSI account?')) return;
+    setBusy(true); setError(''); setMessage('');
+    const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: id });
+    if (deleteError) setError(deleteError.message);
+    else { setMessage('Passkey removed.'); await refresh(); }
+    setBusy(false);
+  };
+
+  return <div className="grid2">
+    <section className="card">
+      <h3>Sign-in methods</h3>
+      <p className="muted">Your account keeps its own password. You can also register a passkey so this device can verify you using the biometric or screen-lock method it supports, such as Face ID, fingerprint, or Windows Hello.</p>
+      <div className="actions">
+        <button className="primary" disabled={busy} onClick={addPasskey}>{busy ? 'Please wait…' : 'Register Face ID / fingerprint'}</button>
+      </div>
+      <p className="muted" style={{fontSize:12,marginTop:12}}>Biometric prompts are provided by your device or password manager. Some devices may use a secure PIN or another passkey provider instead. TSI never receives or stores your fingerprint or face scan.</p>
+      {message && <p className="success" role="status">{message}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+    </section>
+    <section className="card">
+      <h3>Your registered passkeys</h3>
+      {loading ? <p className="muted">Loading passkeys…</p> : passkeys.length ? passkeys.map(key => <div key={key.id} className="actions" style={{justifyContent:'space-between',padding:'10px 0',borderBottom:'1px solid var(--line,#e5e7eb)'}}>
+        <span><b>{key.friendly_name || 'This device'}</b><small style={{display:'block'}}>{key.created_at ? new Date(key.created_at).toLocaleDateString() : 'Registered passkey'}</small></span>
+        <button className="ghost danger" disabled={busy} onClick={() => removePasskey(key.id)}>Remove</button>
+      </div>) : <p className="muted">No passkey registered yet. Register one on each personal device you use.</p>}
+      <p className="muted" style={{fontSize:12}}>Signed in as {user?.email || 'your TSI account'}.</p>
+    </section>
+  </div>;
 }
 
 export default function App() {
@@ -718,6 +799,8 @@ setTalents(current => [mappedTalent, ...current]);
     page = <P.Reports talents={talents} assessments={assessments} toast={toast} />;
   } else if (section === 'logs') {
     page = <P.Logs logs={activityLogs} />;
+  } else if (section === 'security') {
+    page = <SecurityPage user={user} />;
   } else if (section === 'settings') {
     page = <P.Settings settings={organizationSettings} onSave={saveOrganizationSettings} role={role} />;
   } else {
