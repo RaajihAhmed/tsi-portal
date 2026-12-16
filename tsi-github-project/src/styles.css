@@ -43,3 +43,68 @@ button:disabled{opacity:.65;cursor:not-allowed}
 .modal.wide{max-width:780px;max-height:90vh;overflow:auto}
 .edit-form{padding-bottom:4px}
 .edit-form h3{margin:8px 0 2px;color:var(--navy)}
+
+
+/* TSI Portal — enterprise visual system */
+:root{
+  --navy:#10213f;
+  --blue:#315efb;
+  --bg:#f5f7fb;
+  --line:#e7ecf4;
+  --txt:#172238;
+  --mut:#69778f;
+  color-scheme:light;
+}
+body{background:linear-gradient(135deg,#f7f9fd 0%,#f1f4fa 100%);color:var(--txt)}
+aside{background:linear-gradient(180deg,#10213f 0%,#0b1730 100%);box-shadow:8px 0 28px #10213f12}
+.brand{padding:10px 12px 24px;font-size:19px;letter-spacing:-.4px}
+.brand span{background:linear-gradient(135deg,#4778ff,#2454e8);box-shadow:0 5px 14px #315efb55;border-radius:8px;padding:5px 9px}
+nav a{border-radius:9px;padding:11px 12px;color:#c7d2e7;transition:background .18s ease,transform .18s ease}
+nav a:hover{background:#ffffff12;transform:translateX(2px)}
+nav a.on{background:linear-gradient(100deg,#315efb,#4778ff);box-shadow:0 6px 16px #315efb35}
+.main{min-width:0}
+.top{padding:13px 26px;background:#ffffffed;backdrop-filter:blur(14px);border-bottom:1px solid #e8edf5}
+.top h1{font-size:19px;font-weight:700;letter-spacing:-.35px}
+main{padding:26px;max-width:1440px;width:100%}
+.card{border:1px solid #e7ecf4;border-radius:14px;padding:20px;box-shadow:0 4px 18px #182b4a08;margin-bottom:20px;transition:box-shadow .18s ease,border-color .18s ease}
+.card:hover{border-color:#dbe4f3;box-shadow:0 8px 24px #182b4a0d}
+.card>header{margin-bottom:18px}
+.card h3{font-size:15px;font-weight:700;letter-spacing:-.15px}
+.stat{min-height:112px;gap:16px}
+.stat .ic{background:#edf2ff;color:#315efb;border-radius:12px;padding:12px}
+.stat b{font-size:29px;letter-spacing:-1px;color:#132443}
+.stat p{font-weight:600;color:#64738d}
+.stat small{font-size:12px;margin-top:3px;display:block}
+button{border-radius:9px;padding:10px 15px;font-weight:600;transition:background .15s ease,transform .15s ease,box-shadow .15s ease}
+button:active{transform:translateY(1px)}
+.primary{background:linear-gradient(135deg,#172c52,#10213f);box-shadow:0 4px 10px #10213f18}
+.primary:hover{background:linear-gradient(135deg,#315efb,#244fd9);box-shadow:0 6px 15px #315efb30}
+.ghost{border-color:#e1e7f0;background:#fff}
+.ghost:hover{background:#f5f7fc;border-color:#ccd7e8}
+input,select,textarea{border-radius:9px;border-color:#dfe6f0;padding:10px 12px;color:#172238}
+input::placeholder,textarea::placeholder{color:#9aa6b8}
+.field{font-weight:600;color:#52617a}
+.field em{font-weight:500}
+.badge{font-weight:700;letter-spacing:.1px;padding:5px 10px}
+.toolbar{margin-bottom:18px}
+.search input{padding-left:38px}
+table{font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.65px;background:#fafbfe}
+td{color:#34425a}
+tr.click:hover{background:#f5f8ff}
+.pager{padding-top:4px}
+.overlay{backdrop-filter:blur(4px)}
+.modal{border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 24px 70px #07152d40;padding:24px}
+.modal header{align-items:center}
+.login{background:radial-gradient(circle at 15% 15%,#254a8b 0%,transparent 35%),linear-gradient(135deg,#0d1a34,#142b52);gap:6vw}
+.login h1{font-size:clamp(38px,5vw,58px);letter-spacing:-2px}
+.login .hero p{line-height:1.65;color:#c1cde2}
+.login .hero small{display:inline-block;margin-top:14px;padding:8px 12px;border:1px solid #ffffff30;border-radius:99px;color:#d8e2f5}
+.login form{border:1px solid #ffffff25;border-radius:16px;box-shadow:0 24px 70px #0003;padding:28px}
+.login form h2{font-size:22px}
+.toast{border:1px solid #ffffff20;box-shadow:0 10px 30px #0b173055;border-radius:12px}
+.prof .avatar{object-fit:cover;border:3px solid #eef2f8;box-shadow:0 5px 18px #10213f18}
+dl>div{padding:10px 12px;background:#f8faff;border:1px solid #edf1f7;border-radius:10px}
+.feed li{padding:12px 2px;line-height:1.5}
+@media(max-width:899px){main{padding:18px}.top{padding:12px 16px}}
+@media(max-width:560px){main{padding:12px}.card{padding:15px;border-radius:12px}.grid4{gap:10px}.stat{min-height:96px}}
