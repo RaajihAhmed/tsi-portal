@@ -38,3 +38,8 @@ main{padding:22px;max-width:1280px}.card{background:#fff;border:1px solid var(--
 .preview-notice{margin:18px 24px 0;padding:12px 14px;border:1px solid #f0d7a5;background:#fff8e8;color:#684b13;border-radius:10px;font-size:13px;line-height:1.5}
 .error{color:#b42318;font-size:13px;margin:4px 0 12px}
 button:disabled{opacity:.65;cursor:not-allowed}
+
+/* Wide, scrollable talent editor */
+.modal.wide{max-width:780px;max-height:90vh;overflow:auto}
+.edit-form{padding-bottom:4px}
+.edit-form h3{margin:8px 0 2px;color:var(--navy)}
