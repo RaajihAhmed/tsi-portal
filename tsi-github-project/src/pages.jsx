@@ -27,14 +27,206 @@ return <Card title={type?type+'s':'All talents'} action={<button className="prim
 <div className="toolbar"><div className="search"><I n="Search"/><input placeholder="Search by name, ID or city" value={q} onChange={e=>setQ(e.target.value)}/></div><select value={s} onChange={e=>setS(e.target.value)}>{['All','Approved','Pending','Rejected'].map(x=><option key={x}>{x}</option>)}</select></div>
 <Table rows={rows} onRow={r=>go('/talent/'+r.id)} cols={[{k:'id',h:'ID'},{k:'name',h:'Name'},...(type?[]:[{k:'type',h:'Category'}]),{k:'skill',h:'Specialty'},{k:'city',h:'City'},{k:'score',h:'Score'},{k:'status',h:'Status',r:r=><Badge v={r.status}/>}]}/></Card>}
 
-export function Register({type,onAdd,toast}){const[f,setF]=useState({name:'',age:'',city:'',phone:'',email:'',skill:'',experience:''});const[er,setEr]=useState({});
-const set=k=>e=>setF({...f,[k]:e.target.value});
-const sub=ev=>{ev.preventDefault();const x={};if(!f.name.trim())x.name='Enter the full name.';if(!(f.age>=16))x.age='Age must be 16 or over.';if(!/\S+@\S+\.\S+/.test(f.email))x.email='Enter a valid email.';if(!f.phone.trim())x.phone='Enter a phone number.';setEr(x);if(Object.keys(x).length)return;
-onAdd({...f,id:'TSI-'+(Date.now()%100000),type,age:+f.age,experience:+f.experience||0,status:'Pending',score:0,joined:new Date().toISOString().slice(0,10)});toast('Talent registered and sent for approval');go('/'+slug[type])};
-const lab={Dancer:'Dance style',  'Musical Artist':'Genre',Model:'Modelling category'}[type];
-return <Card title={'Register '+type.toLowerCase()} action={<div className="tabs">{TYPES.map(t=><a key={t} className={t===type?'on':''} href={'#/register/'+slug[t]}>{t}</a>)}</div>}>
-<form className="form" onSubmit={sub} key={type}><Field label="Full name" error={er.name}><input value={f.name} onChange={set('name')}/></Field><Field label="Age" error={er.age}><input type="number" value={f.age} onChange={set('age')}/></Field><Field label="City"><input value={f.city} onChange={set('city')}/></Field><Field label="Phone" error={er.phone}><input value={f.phone} onChange={set('phone')}/></Field><Field label="Email" error={er.email}><input value={f.email} onChange={set('email')}/></Field><Field label={lab}><input value={f.skill} onChange={set('skill')}/></Field><Field label="Years of experience"><input type="number" value={f.experience} onChange={set('experience')}/></Field><Field label="Portfolio or media link"><input placeholder="https://"/></Field><Field label="Notes"><textarea rows="3"/></Field>
-<div className="actions"><button type="button" className="ghost" onClick={()=>history.back()}>Cancel</button><button className="primary">Submit registration</button></div></form></Card>}
+export function Register
+export function Register({type,onAdd,toast}) {
+  const [f,setF]=useState({
+    name:'',stageName:'',dateOfBirth:'',gender:'',nationality:'',
+    district:'',city:'',address:'',phone:'',email:'',skill:'',
+    experience:'',portfolio:'',guardianName:'',guardianRelationship:'',
+    guardianPhone:'',guardianEmail:'',guardianConsent:false,
+    emergencyName:'',emergencyPhone:'',idType:'',idReference:'',notes:''
+  });
+
+  const [photo,setPhoto]=useState(null);
+  const [er,setEr]=useState({});
+  const set=k=>e=>setF({...f,[k]:e.target.value});
+  const today=new Date().toISOString().slice(0,10);
+
+  const age=f.dateOfBirth ? (() => {
+    const [y,m,d]=f.dateOfBirth.split('-').map(Number);
+    const birth=new Date(y,m-1,d);
+    const now=new Date();
+    let a=now.getFullYear()-y;
+    if (now.getMonth()<m-1 || (now.getMonth()===m-1 && now.getDate()<d)) a--;
+    return a;
+  })() : null;
+
+  const minor=age!==null && age<18;
+  const lab={
+    Dancer:'Dance style',
+    'Musical Artist':'Genre',
+    Model:'Modelling category'
+  }[type];
+
+  const sub=async ev=>{
+    ev.preventDefault();
+    const x={};
+
+    if(!f.name.trim()) x.name='Enter the legal full name.';
+    if(!f.dateOfBirth) x.dateOfBirth='Date of birth is required.';
+    else if(age<10) x.dateOfBirth='Talent must be at least 10 years old.';
+    if(!f.phone.trim()) x.phone='Enter a phone number.';
+    if(f.email && !/\S+@\S+\.\S+/.test(f.email)) x.email='Enter a valid email.';
+    if(minor && !f.guardianName.trim()) x.guardianName='Guardian name is required.';
+    if(minor && !f.guardianPhone.trim()) x.guardianPhone='Guardian phone is required.';
+    if(minor && !f.guardianConsent) x.guardianConsent='Guardian consent is required.';
+    if(photo && !['image/jpeg','image/png','image/webp'].includes(photo.type)) x.photo='Use JPG, PNG or WebP.';
+    if(photo && photo.size>5*1024*1024) x.photo='Photo must be 5 MB or smaller.';
+
+    setEr(x);
+    if(Object.keys(x).length) return;
+
+    const result=await onAdd({
+      ...f,
+      age,
+      photo,
+      type,
+      experience:Number(f.experience)||0
+    });
+
+    if(result===false) return;
+    toast('Registration submitted successfully.');
+    go('/'+slug[type]);
+  };
+
+  return (
+    <Card title={'Official registration — '+type}>
+      <form className="form" onSubmit={sub} key={type}>
+
+        <h3 className="span2">Talent identity</h3>
+
+        <Field label="Legal full name" error={er.name}>
+          <input required value={f.name} onChange={set('name')}/>
+        </Field>
+
+        <Field label="Stage / professional name">
+          <input value={f.stageName} onChange={set('stageName')}/>
+        </Field>
+
+        <Field label="Date of birth" error={er.dateOfBirth}>
+          <input type="date" max={today} value={f.dateOfBirth} onChange={set('dateOfBirth')}/>
+        </Field>
+
+        <Field label="Calculated age">
+          <input readOnly value={age===null?'Enter date of birth':age+' years'}/>
+        </Field>
+
+        <Field label="Gender">
+          <select value={f.gender} onChange={set('gender')}>
+            <option value="">Select</option>
+            <option>Female</option>
+            <option>Male</option>
+            <option>Prefer not to say</option>
+          </select>
+        </Field>
+
+        <Field label="Talent photo (JPG, PNG or WebP, max 5 MB)" error={er.photo}>
+          <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files?.[0]||null)}/>
+        </Field>
+
+        <h3 className="span2">Contact and professional details</h3>
+
+        <Field label="Talent phone" error={er.phone}>
+          <input value={f.phone} onChange={set('phone')}/>
+        </Field>
+
+        <Field label="Talent email" error={er.email}>
+          <input type="email" value={f.email} onChange={set('email')}/>
+        </Field>
+
+        <Field label="Nationality">
+          <input value={f.nationality} onChange={set('nationality')}/>
+        </Field>
+
+        <Field label="District">
+          <input value={f.district} onChange={set('district')}/>
+        </Field>
+
+        <Field label="City / Town">
+          <input value={f.city} onChange={set('city')}/>
+        </Field>
+
+        <Field label="Physical address">
+          <input value={f.address} onChange={set('address')}/>
+        </Field>
+
+        <Field label={lab}>
+          <input value={f.skill} onChange={set('skill')}/>
+        </Field>
+
+        <Field label="Years of experience">
+          <input type="number" min="0" value={f.experience} onChange={set('experience')}/>
+        </Field>
+
+        <Field label="Portfolio or media link">
+          <input type="url" placeholder="https://" value={f.portfolio} onChange={set('portfolio')}/>
+        </Field>
+
+        <h3 className="span2">Parent / guardian details</h3>
+
+        <Field label="Guardian full name" error={er.guardianName}>
+          <input value={f.guardianName} onChange={set('guardianName')}/>
+        </Field>
+
+        <Field label="Relationship to talent">
+          <input value={f.guardianRelationship} onChange={set('guardianRelationship')}/>
+        </Field>
+
+        <Field label="Guardian phone" error={er.guardianPhone}>
+          <input value={f.guardianPhone} onChange={set('guardianPhone')}/>
+        </Field>
+
+        <Field label="Guardian email">
+          <input type="email" value={f.guardianEmail} onChange={set('guardianEmail')}/>
+        </Field>
+
+        <label className="field span2">
+          <span>
+            <input type="checkbox" checked={f.guardianConsent} onChange={e=>setF({...f,guardianConsent:e.target.checked})}/>
+            {' '}Parent / guardian consent has been obtained.
+          </span>
+          {er.guardianConsent && <small className="error">{er.guardianConsent}</small>}
+        </label>
+
+        {minor && <p className="muted span2">This talent is under 18. Guardian name, phone and consent are required.</p>}
+
+        <h3 className="span2">Emergency and identification details</h3>
+
+        <Field label="Emergency contact name">
+          <input value={f.emergencyName} onChange={set('emergencyName')}/>
+        </Field>
+
+        <Field label="Emergency contact phone">
+          <input value={f.emergencyPhone} onChange={set('emergencyPhone')}/>
+        </Field>
+
+        <Field label="Identification document type">
+          <select value={f.idType} onChange={set('idType')}>
+            <option value="">Select / not provided</option>
+            <option>National ID</option>
+            <option>Passport</option>
+            <option>Birth certificate</option>
+            <option>Other</option>
+          </select>
+        </Field>
+
+        <Field label="Identification reference">
+          <input value={f.idReference} onChange={set('idReference')}/>
+        </Field>
+
+        <Field label="Additional notes">
+          <textarea rows="3" value={f.notes} onChange={set('notes')}/>
+        </Field>
+
+        <div className="actions span2">
+          <button type="button" className="ghost" onClick={()=>history.back()}>Cancel</button>
+          <button className="primary">Submit official registration</button>
+        </div>
+      </form>
+    </Card>
+  );
+}
+
 
 export function Profile({id,talents,setStatus,role}){const t=talents.find(x=>x.id===id);if(!t)return <Card title="Talent not found"><a href="#/talents">Back to talents</a></Card>;
 const can=role!=='Staff';const as=assessments.filter(a=>a.talent===t.name);
