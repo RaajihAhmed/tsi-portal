@@ -536,7 +536,8 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
   const [open,setOpen]=useState(false);
   const [form,setForm]=useState({fullName:'',email:'',role:'Staff'});
   const [saving,setSaving]=useState(false);
-  const [savingRole,setSavingRole]=useState('');\n  const [savingStatus,setSavingStatus]=useState('');
+  const [savingRole,setSavingRole]=useState('');
+  const [savingStatus,setSavingStatus]=useState('');
   const canManage=role==='Super Admin';
   const active=profiles.filter(p=>p.is_active).length;
   const admins=profiles.filter(p=>['Admin','Super Admin'].includes(p.role)).length;
@@ -565,7 +566,8 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
         {k:'role',h:'Access role',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<select disabled={savingRole===r.id} value={r.role} onClick={e=>e.stopPropagation()} onChange={e=>changeRole(r.id,e.target.value)}><option>Staff</option><option>Admin</option></select>:<Badge v={r.role}/>},
         {k:'is_active',h:'Account status',r:r=><Badge v={r.is_active?'Active':'Suspended'}/>},
         {k:'created_at',h:'Added',r:r=>new Date(r.created_at).toLocaleDateString()},
-        {k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'},\n        {k:'access',h:'Access control',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<button className={r.is_active?'ghost danger':'ghost'} disabled={savingStatus===r.id} onClick={e=>{e.stopPropagation();changeStatus(r);}}>{savingStatus===r.id?'Saving…':r.is_active?'Suspend':'Reactivate'}</button>:'Protected'}
+        {k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'},
+        {k:'access',h:'Access control',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<button className={r.is_active?'ghost danger':'ghost'} disabled={savingStatus===r.id} onClick={e=>{e.stopPropagation();changeStatus(r);}}>{savingStatus===r.id?'Saving…':r.is_active?'Suspend':'Reactivate'}</button>:'Protected'}
       ]}/>
       {!profiles.length&&<p className="muted">No staff profiles are visible to this account.</p>}
     </Card>
