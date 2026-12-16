@@ -208,10 +208,21 @@ function SecurityPage({ user }) {
 
   const refresh = async () => {
     setLoading(true);
-    const { data, error: listError } = await supabase.auth.passkey.list();
-    if (listError) setError(listError.message);
-    else setPasskeys(Array.isArray(data) ? data : []);
-    setLoading(false);
+    try {
+      const { data, error: listError } = await supabase.auth.passkey.list();
+      if (listError) {
+        setError(listError.message);
+        setPasskeys([]);
+      } else {
+        setError('');
+        setPasskeys(Array.isArray(data) ? data : []);
+      }
+    } catch (listError) {
+      setError(listError instanceof Error ? listError.message : 'Could not load registered passkeys.');
+      setPasskeys([]);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => { refresh(); }, []);
@@ -233,10 +244,15 @@ function SecurityPage({ user }) {
   const removePasskey = async (id) => {
     if (!window.confirm('Remove this passkey from your TSI account?')) return;
     setBusy(true); setError(''); setMessage('');
-    const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: id });
-    if (deleteError) setError(deleteError.message);
-    else { setMessage('Passkey removed.'); await refresh(); }
-    setBusy(false);
+    try {
+      const { error: deleteError } = await supabase.auth.passkey.delete({ passkeyId: id });
+      if (deleteError) setError(deleteError.message);
+      else { setMessage('Passkey removed.'); await refresh(); }
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : 'Could not remove this passkey.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return <div className="grid2">
