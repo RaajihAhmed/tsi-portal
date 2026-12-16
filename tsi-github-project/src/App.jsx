@@ -85,12 +85,18 @@ async function mapTalentWithPhoto(row) {
   const talent = mapTalent(row);
 
   if (row.photo_path) {
-    const { data, error } = await supabase.storage
-      .from('talent-photos')
-      .createSignedUrl(row.photo_path, 3600);
+    try {
+      const { data, error } = await supabase.storage
+        .from('talent-photos')
+        .createSignedUrl(row.photo_path, 3600);
 
-    if (!error) {
-      talent.photoUrl = data.signedUrl;
+      if (!error && data?.signedUrl) {
+        talent.photoUrl = data.signedUrl;
+      } else if (error) {
+        console.warn('Talent photo could not be loaded:', error.message);
+      }
+    } catch (error) {
+      console.warn('Talent photo could not be loaded:', error instanceof Error ? error.message : 'Unexpected storage error.');
     }
   }
 
@@ -279,11 +285,16 @@ export default function App() {
 
   const writeActivity = async (action, targetType, targetId, details = {}) => {
     if (!supabase || !user) return;
-    const { error } = await supabase.from('activity_logs').insert({
-      actor_id: user.id, action, target_type: targetType || null,
-      target_id: targetId ? String(targetId) : null, details
-    });
-    if (error) console.warn('Activity log could not be saved:', error.message);
+    try {
+      const { error } = await supabase.from('activity_logs').insert({
+        actor_id: user.id, action, target_type: targetType || null,
+        target_id: targetId ? String(targetId) : null, details
+      });
+      if (error) console.warn('Activity log could not be saved:', error.message);
+    } catch (error) {
+      // Audit logging must never make an already-saved business operation look like it failed.
+      console.warn('Activity log could not be saved:', error instanceof Error ? error.message : 'Unexpected logging error.');
+    }
   };
 
   // Load all enterprise modules from their existing Supabase tables.
@@ -640,15 +651,20 @@ setTalents(current => [mappedTalent, ...current]);
       talent_code: talent.id,
       decision: status
     });
-    const { data: history, error: historyError } = await supabase.from('approvals')
-      .select('id,decision,decision_notes,decided_by,decided_at,talents(full_name,talent_code)')
-      .order('decided_at', { ascending: false }).limit(100);
-    if (!historyError) setApprovalHistory((history || []).map(row => ({
-      id: row.id, decision: row.decision, notes: row.decision_notes || '',
-      decidedBy: row.decided_by, date: row.decided_at,
-      talent: row.talents?.full_name || 'Talent record',
-      talentCode: row.talents?.talent_code || ''
-    })));
+    try {
+      const { data: history, error: historyError } = await supabase.from('approvals')
+        .select('id,decision,decision_notes,decided_by,decided_at,talents(full_name,talent_code)')
+        .order('decided_at', { ascending: false }).limit(100);
+      if (!historyError) setApprovalHistory((history || []).map(row => ({
+        id: row.id, decision: row.decision, notes: row.decision_notes || '',
+        decidedBy: row.decided_by, date: row.decided_at,
+        talent: row.talents?.full_name || 'Talent record',
+        talentCode: row.talents?.talent_code || ''
+      })));
+      else console.warn('Approval history refresh failed:', historyError.message);
+    } catch (historyError) {
+      console.warn('Approval history refresh failed:', historyError instanceof Error ? historyError.message : 'Unexpected error.');
+    }
     toast('Talent ' + status.toLowerCase() + ' successfully. Decision history recorded.');
     return true;
   };
@@ -763,7 +779,7 @@ setTalents(current => [mappedTalent, ...current]);
     setDrawer(false);
   }, [h]);
 
-  if (authLoading) return <div className="login"><div className="hero"><h1>TSI Portal</h1><p>Restoring your secure session…</p></div></div>;
+  if (authLoading) return <div className="login session-loading"><div className="hero"><h1>TSI Portal</h1><p>Restoring your secure session…</p></div></div>;
   if (!user) return <AuthScreen />;
 
   const role = roleForUser(user);
