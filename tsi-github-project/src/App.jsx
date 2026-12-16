@@ -202,39 +202,90 @@ export default function App() {
   }, [user]);
 
   // Save a new talent to Supabase.
-  const addTalent = async (talent) => {
-    if (!supabase || !user) {
-      toast('You must be signed in to register a talent.');
-      return;
+  
+const addTalent = async (talent) => {
+  if (!supabase || !user) {
+    toast('You must be signed in to register a talent.');
+    return false;
+  }
+
+  let photoPath = null;
+
+  // Upload the talent's photo if one was selected.
+  if (talent.photo) {
+    const safeName = talent.photo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    photoPath = `${user.id}/${crypto.randomUUID()}-${safeName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('talent-photos')
+      .upload(photoPath, talent.photo, {
+        cacheControl: '3600',
+        upsert: false
+      });
+
+    if (uploadError) {
+      toast('Photo upload failed: ' + uploadError.message);
+      return false;
     }
+  }
 
-    const record = {
-      full_name: talent.name,
-      talent_type: talent.type,
-      specialty: talent.skill || null,
-      age: Number(talent.age),
-      city: talent.city || null,
-      phone: talent.phone || null,
-      email: talent.email || null,
-      experience_years: Number(talent.experience) || 0,
-      status: 'Pending',
-      created_by: user.id
-    };
+  const record = {
+    full_name: talent.name,
+    stage_name: talent.stageName || null,
+    date_of_birth: talent.dateOfBirth || null,
+    gender: talent.gender || null,
+    nationality: talent.nationality || null,
+    district: talent.district || null,
+    physical_address: talent.address || null,
+    photo_path: photoPath,
 
-    const { data, error } = await supabase
-      .from('talents')
-      .insert(record)
-      .select('*')
-      .single();
+    talent_type: talent.type,
+    specialty: talent.skill || null,
+    age: Number(talent.age),
+    city: talent.city || null,
+    phone: talent.phone || null,
+    email: talent.email || null,
+    experience_years: Number(talent.experience) || 0,
+    portfolio_url: talent.portfolio || null,
+    notes: talent.notes || null,
 
-    if (error) {
-      toast('Registration failed: ' + error.message);
-      return;
-    }
+    guardian_full_name: talent.guardianName || null,
+    guardian_relationship: talent.guardianRelationship || null,
+    guardian_phone: talent.guardianPhone || null,
+    guardian_email: talent.guardianEmail || null,
+    guardian_consent: Boolean(talent.guardianConsent),
 
-    setTalents(current => [mapTalent(data), ...current]);
-    toast('Talent saved successfully.');
+    emergency_contact_name: talent.emergencyName || null,
+    emergency_contact_phone: talent.emergencyPhone || null,
+
+    identification_type: talent.idType || null,
+    identification_reference: talent.idReference || null,
+
+    status: 'Pending',
+    created_by: user.id
   };
+
+  const { data, error } = await supabase
+    .from('talents')
+    .insert(record)
+    .select('*')
+    .single();
+
+  if (error) {
+    if (photoPath) {
+      await supabase.storage
+        .from('talent-photos')
+        .remove([photoPath]);
+    }
+
+    toast('Registration failed: ' + error.message);
+    return false;
+  }
+
+  setTalents(current => [mapTalent(data), ...current]);
+  toast('Talent saved successfully.');
+  return true;
+};
 
   // Update approval status in Supabase.
   const setStatus = async (id, status) => {
