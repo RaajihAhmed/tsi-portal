@@ -111,13 +111,17 @@ function AuthScreen() {
     }
 
     setBusy(true);
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
-    setBusy(false);
-
-    if (authError) setError(authError.message);
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({
+        email: email.trim().toLowerCase(),
+        password
+      });
+      if (authError) setError(authError.message);
+    } catch (authError) {
+      setError(authError instanceof Error ? authError.message : 'Unable to sign in. Please try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -156,7 +160,7 @@ function AuthScreen() {
           />
         </label>
 
-        {error && <p className="error">{error}</p>}
+        {error && <p className="error" role="alert">{error}</p>}
 
         <button className="primary" disabled={busy}>
           {busy ? 'Signing in…' : 'Sign in securely'}
