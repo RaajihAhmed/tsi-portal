@@ -550,6 +550,11 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
     await onRoleChange(id,nextRole);
     setSavingRole('');
   };
+  const changeStatus=async profile=>{
+    setSavingStatus(profile.id);
+    await onStatusChange(profile.id,!profile.is_active);
+    setSavingStatus('');
+  };
   return <>
     <div className="grid4"><Stat icon="Users" label="Staff accounts" value={profiles.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={role}/></div>
     <Card title="Authorised staff directory" action={canManage?<button className="primary" onClick={()=>setOpen(true)}><I n="UserPlus"/> Invite staff</button>:null}>
