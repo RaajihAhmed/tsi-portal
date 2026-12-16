@@ -582,8 +582,17 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
   const [savingRole,setSavingRole]=useState('');
   const [savingStatus,setSavingStatus]=useState('');
   const canManage=role==='Super Admin';
-  const active=profiles.filter(p=>p.is_active).length;
-  const admins=profiles.filter(p=>['Admin','Super Admin'].includes(p.role)).length;
+  // The staff endpoint may return either a direct array or a wrapped response.
+  // Never let an unexpected response shape crash the entire Staff section.
+  const staffRows = Array.isArray(profiles)
+    ? profiles
+    : Array.isArray(profiles?.profiles)
+      ? profiles.profiles
+      : Array.isArray(profiles?.data)
+        ? profiles.data
+        : [];
+  const active=staffRows.filter(p=>p?.is_active).length;
+  const admins=staffRows.filter(p=>['Admin','Super Admin'].includes(p?.role)).length;
   const submit=async e=>{
     e.preventDefault();setSaving(true);
     const ok=await onInvite(form);setSaving(false);
@@ -600,10 +609,10 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
     setSavingStatus('');
   };
   return <>
-    <div className="grid4"><Stat icon="Users" label="Staff accounts" value={profiles.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={role}/></div>
+    <div className="grid4"><Stat icon="Users" label="Staff accounts" value={staffRows.length}/><Stat icon="ShieldCheck" label="Active accounts" value={active}/><Stat icon="UserCog" label="Administrators" value={admins}/><Stat icon="UserCheck" label="Your access" value={role}/></div>
     <Card title="Authorised staff directory" action={canManage?<button className="primary" onClick={()=>setOpen(true)}><I n="UserPlus"/> Invite staff</button>:null}>
       <p className="muted">Staff access is provisioned through a secure server-side function. Role changes update both Supabase Auth app metadata and the staff profile; service credentials never enter the browser.</p>
-      <Table rows={profiles} cols={[
+      <Table rows={staffRows} cols={[
         {k:'full_name',h:'Staff member',r:r=>r.full_name||'Name not set'},
         {k:'email',h:'Work email',r:r=>r.email||'Not available'},
         {k:'role',h:'Access role',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<select disabled={savingRole===r.id} value={r.role} onClick={e=>e.stopPropagation()} onChange={e=>changeRole(r.id,e.target.value)}><option>Staff</option><option>Admin</option></select>:<Badge v={r.role}/>},
@@ -612,7 +621,7 @@ export function Staff({profiles=[],currentUser,onInvite,onRoleChange,onStatusCha
         {k:'id',h:'Account reference',r:r=>r.id.slice(0,8)+'…'},
         {k:'access',h:'Access control',r:r=>canManage&&r.id!==currentUser?.id&&r.role!=='Super Admin'?<button className={r.is_active?'ghost danger':'ghost'} disabled={savingStatus===r.id} onClick={e=>{e.stopPropagation();changeStatus(r);}}>{savingStatus===r.id?'Saving…':r.is_active?'Suspend':'Reactivate'}</button>:'Protected'}
       ]}/>
-      {!profiles.length&&<p className="muted">No staff profiles are visible to this account.</p>}
+      {!staffRows.length&&<p className="muted">No staff profiles are visible to this account.</p>}
     </Card>
     {open&&<Modal title="Invite a staff member" onClose={()=>!saving&&setOpen(false)}><form className="stack" onSubmit={submit}>
       <Field label="Full name"><input required value={form.fullName} onChange={e=>setForm({...form,fullName:e.target.value})}/></Field>
