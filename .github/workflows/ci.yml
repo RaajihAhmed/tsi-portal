@@ -5,10 +5,12 @@ on:
     paths:
       - "tsi-github-project/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/deploy.yml"
   pull_request:
     paths:
       - "tsi-github-project/**"
       - ".github/workflows/ci.yml"
+      - ".github/workflows/deploy.yml"
 
 permissions:
   contents: read
@@ -28,7 +30,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: tsi-github-project/package.json
+          cache-dependency-path: tsi-github-project/package-lock.json
       - name: Install locked dependencies
         run: npm ci
       - name: Audit production dependencies
