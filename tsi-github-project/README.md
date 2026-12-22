@@ -67,7 +67,7 @@ Add these four repository Actions secrets under **GitHub → Settings → Secret
 | `VITE_SUPABASE_URL` | The TSI Supabase project URL |
 | `VITE_SUPABASE_ANON_KEY` | Supabase publishable key or legacy anon key (never service-role) |
 
-The Cloudflare token should have the minimum permissions required to deploy Workers and read the account's Workers resources. Do not use a global API key. The workflow intentionally stops if any required secret is missing.
+For the first deployment, the token needs the Workers product-level **Admin** role because Wrangler must create the Worker. After `tsi-portal` exists, you can replace it with an account-owned token scoped to that Worker with the **Editor** role. Do not use a global API key. The workflow intentionally stops if any required secret is missing.
 
 After a successful deployment, open **Cloudflare Dashboard → Workers & Pages → tsi-portal → Settings → Domains & Routes** to find the exact `workers.dev` address. Do not assume that the address is `tsi-portal.pages.dev`; this repository is configured for a Cloudflare Worker, not a Cloudflare Pages project. If a custom domain is attached, use that domain instead.
 
