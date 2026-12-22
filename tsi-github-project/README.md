@@ -54,15 +54,26 @@ Requirements: Node.js 22 or later and npm.
 
 Never place a Supabase service-role or secret key in a `VITE_*` variable or browser bundle.
 
-## Deployment
+## Production deployment
 
-The Vite production build is written to `dist/`. The repository includes a Wrangler static-assets configuration. The production hosting project must have the following build settings. The production origin must also be present in Supabase Auth's allowed redirect URLs so password-reset links return to the portal:
+Production deployment is configured through **GitHub Actions → Deploy TSI Portal to Cloudflare Workers**. It deploys the static Vite build using the repository's `wrangler.jsonc` configuration whenever changes are pushed to `main` under `tsi-github-project/`, or when manually started with **Run workflow**.
 
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Environment variables: `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
+Add these four repository Actions secrets under **GitHub → Settings → Secrets and variables → Actions** before running the deployment workflow:
 
-A green GitHub Actions build verifies installation, production dependency audit and compilation. It does **not** prove that Cloudflare has deployed the latest commit or that live authentication, database workflows and device passkeys work.
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API token permitted to deploy Workers |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account ID |
+| `VITE_SUPABASE_URL` | The TSI Supabase project URL |
+| `VITE_SUPABASE_ANON_KEY` | Supabase publishable key or legacy anon key (never service-role) |
+
+The Cloudflare token should have the minimum permissions required to deploy Workers and read the account's Workers resources. Do not use a global API key. The workflow intentionally stops if any required secret is missing.
+
+After a successful deployment, open **Cloudflare Dashboard → Workers & Pages → tsi-portal → Settings → Domains & Routes** to find the exact `workers.dev` address. Do not assume that the address is `tsi-portal.pages.dev`; this repository is configured for a Cloudflare Worker, not a Cloudflare Pages project. If a custom domain is attached, use that domain instead.
+
+Add the exact production origin to **Supabase Dashboard → Authentication → URL Configuration → Site URL / Redirect URLs**. This is required for password-reset links to return to the portal. Also confirm that the production build was created with the correct Supabase project URL and publishable/anon key.
+
+The separate CI workflow checks locked dependency installation, production dependency audit and compilation. A successful build does not prove that Cloudflare deployed the site or that live authentication, database workflows and device passkeys work.
 
 ## Database and security
 
@@ -74,7 +85,6 @@ The `admin-staff` Edge Function checks the caller's authenticated identity, trus
 
 - Enable leaked-password protection in Supabase Auth.
 - Decide whether the GitHub repository should be private; it is currently public.
-- Commit and use a reproducible npm lockfile for deterministic dependency installation.
 - Verify the deployed production commit and hosting environment variables.
 - Test password and passkey sign-in on real supported devices.
 - Complete end-to-end tests for Staff, Admin and Super Admin using separate accounts.
@@ -84,4 +94,4 @@ The `admin-staff` Edge Function checks the caller's authenticated identity, trus
 
 ## Current verification boundary
 
-The project has a successful CI production build. That is a compile-time check, not a certification of production readiness. Live browser testing, full role-based end-to-end testing and independent penetration testing remain separate requirements.
+The repository has a CI production-build workflow and now has a Cloudflare Workers deployment workflow. Neither is evidence that the production deployment has succeeded until the required GitHub secrets are configured and the deployment run completes. Live browser testing, full role-based end-to-end testing and independent penetration testing remain separate requirements.
